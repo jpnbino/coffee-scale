@@ -1,7 +1,7 @@
 // Final package checks: Gerber set, READMEs, archives and site links (formerly Complete-Release.ps1).
 import { orderChecks } from '../web/stackup-model.mjs';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { dirname, extname, join } from 'node:path';
 import { fileDigest, readJson, resolveChildPath } from './lib/common.mjs';
 import { verifyZip, zipDirectory } from './lib/formats.mjs';
 
@@ -68,6 +68,7 @@ the final-instrument BOM. No firmware/calibration or functional acceptance is im
     if (stackup.sourceSha256 !== version.boardSha256 || native.sourceSha256 !== version.schematicSha256) throw new Error(`Selected-revision provenance mismatch: ${version.id}`);
     if (fileDigest(at('model')) !== materials.sourceSha256) throw new Error(`Selected-revision 3D material map mismatch: ${version.id}`);
     if (fileDigest(at('native')) !== native.viewerSha256) throw new Error(`Selected-revision native schematic mismatch: ${version.id}`);
+    for (const sheet of native.sheets ?? []) if (fileDigest(join(dirname(at('native')), sheet.file)) !== sheet.viewerSha256) throw new Error(`Selected-revision native sheet mismatch: ${version.id} / ${sheet.file}`);
     if (native.board?.sourceSha256 !== version.boardSha256 || fileDigest(at('nativeBoard')) !== native.board.viewerSha256) throw new Error(`Selected-revision viewer board mismatch: ${version.id}`);
     const nets = readJson(at('schematicNets'));
     if (nets.sourceSha256 !== version.schematicSha256 || nets.boardSha256 !== version.boardSha256) throw new Error(`Selected-revision schematic net map mismatch: ${version.id}`);

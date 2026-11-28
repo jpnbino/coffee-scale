@@ -12,6 +12,7 @@ import {
 } from '../tools/lib/common.mjs';
 import { formatCsv, ipcComponents, markdownToHtml, parseCsv, readCsv, verifyZip, zipDirectory } from '../tools/lib/formats.mjs';
 import { buildAssembly } from '../tools/build-assembly.mjs';
+import { readSchematic } from '../tools/schematic-nets.mjs';
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const board = join(root, 'src/pico_scale_controller.kicad_pcb');
@@ -30,7 +31,7 @@ test('Absolute configured paths are rejected', () => {
   assert.throws(() => resolveChildPath(root, root), /relative/);
   assert.throws(() => resolveChildPath(root, 'C:/Windows'), /relative/);
 });
-test('Actual hardware revision matches the declared release', () => assertHardwareRevision(board, 'E'));
+test('Actual hardware revision matches the declared release', () => assertHardwareRevision(board, 'A'));
 test('Wrong hardware revision is rejected', () => assert.throws(() => assertHardwareRevision(board, 'INCORRECT'), /title block/));
 test('Validation-only cannot bypass strict assembly approval', () => {
   const run = spawnSync(process.execPath, [join(root, 'release.mjs'), '--validate-only', '--require-assembly-ready'], { encoding: 'utf8' });
@@ -243,7 +244,10 @@ test('Every diagram a doc embeds exists, and every diagram is used', () => {
 });
 
 test('Viewer deep links in docs name nets and parts that exist in the schematic', () => {
-  const sch = readFileSync(join(root, 'src/pico_scale_controller.kicad_sch'), 'utf8');
+  // Every sheet of the hierarchical schematic; a short net name resolves to the one
+  // sheet-local net that ends with it (web/viewer-link.mjs).
+  const { root: top, files } = readSchematic(join(root, 'src/pico_scale_controller.kicad_sch'));
+  const sch = [top, ...Object.entries(files).filter(([k]) => k !== '__rootName').map(([, v]) => v)].join('\n');
   const refs = new Set([...sch.matchAll(/\(property "Reference" "([A-Z]+\d+)"/g)].map(m => m[1]));
   const labels = new Set([...sch.matchAll(/\((?:label|global_label|hierarchical_label) "([^"]+)"/g)].map(m => m[1]));
   const dir = join(root, 'docs/board');

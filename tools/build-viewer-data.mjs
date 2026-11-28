@@ -4,7 +4,7 @@ import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseSexpr, child, children, atom } from './kicad-sexpr.mjs';
 import { boardData } from './board-data.mjs';
-import { schematicNets } from './schematic-nets.mjs';
+import { schematicNets, readSchematic } from './schematic-nets.mjs';
 const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 export function stackupData(source) {
   const board = parseSexpr(source), stack = child(child(board, 'setup'), 'stackup');
@@ -59,14 +59,22 @@ export function materialMap(bytes) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const [site,pcb,sch] = process.argv.slice(2);
-  const source = await readFile(sch,'utf8'), normalized = normalizeViewerNumbers(source);
+  // The root sheet is served as native/schematic.kicad_sch; sub-sheets keep their
+  // file names beside it, which is how the root names them.
+  const design = readSchematic(sch), source = design.root, normalized = normalizeViewerNumbers(source);
   await mkdir(join(site,'native'), {recursive:true});
   await writeFile(join(site,'native/schematic.kicad_sch'), normalized.content);
+  const sheets = [];
+  for (const file of Object.keys(design.files).filter(f => f !== '__rootName').sort()) {
+    const sheet = normalizeViewerNumbers(design.files[file]);
+    await writeFile(join(site,'native',file), sheet.content);
+    sheets.push({ file, sourceSha256: sha(design.files[file]), viewerSha256: sha(sheet.content), numericTokensNormalized: sheet.replacements });
+  }
   const boardSource = await readFile(pcb,'utf8'), boardNumbers = normalizeViewerNumbers(boardSource), boardNets = numberViewerNets(boardNumbers.content);
   await writeFile(join(site,'native/board.kicad_pcb'), boardNets.content);
-  await writeFile(join(site,'native/provenance.json'), JSON.stringify({sourceSha256:sha(source), viewerSha256:sha(normalized.content), numericTokensNormalized:normalized.replacements, purpose:'Viewer-only numeric spelling compatibility. Original schematic is unchanged.',
+  await writeFile(join(site,'native/provenance.json'), JSON.stringify({sourceSha256:sha(source), viewerSha256:sha(normalized.content), numericTokensNormalized:normalized.replacements, purpose:'Viewer-only numeric spelling compatibility. Original schematic is unchanged.', sheets,
     board:{sourceSha256:sha(boardSource), viewerSha256:sha(boardNets.content), numericTokensNormalized:boardNumbers.replacements, netsNumbered:boardNets.nets.length, netReferencesRewritten:boardNets.references, purpose:'Viewer-only copy: KiCad 10 inline net names given a numbered net table so the browser viewer can highlight nets. Original board is unchanged.'}},null,2));
-  const nets = schematicNets(source, boardData(boardSource));
+  const nets = schematicNets(design, boardData(boardSource));
   await writeFile(join(site,'native/schematic-nets.json'), JSON.stringify(nets));
   await writeFile(join(site,'stackup.json'), JSON.stringify(stackupData(boardSource),null,2));
   await writeFile(join(site,'model-materials.json'), JSON.stringify(materialMap(await readFile(join(site,'board.glb'))),null,2));

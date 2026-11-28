@@ -37,7 +37,7 @@ test('IPC-2221 estimate matches the published curve', () => {
 
 test('Track widths per net put the narrowest width first', () => {
   const nets = trackWidths(board);
-  const latch = nets.find(n => n.net === 'SYS_LATCH');
+  const latch = nets.find(n => n.net === 'Power control/SYS_LATCH');
   assert.ok(latch.widths.length >= 1);
   assert.ok(latch.widths.every((w, i, all) => i === 0 || all[i - 1].widthMm <= w.widthMm));
   assert.ok(nets.every(n => !n.net.startsWith('/')));

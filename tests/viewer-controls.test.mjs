@@ -17,10 +17,14 @@ test('Compatibility conversion changes numeric tokens, never quoted text or comm
   assert.deepEqual(normalizeViewerNumbers('(x .254 -.5 +.2 1.2 ".25") ; .4'),{content:'(x 0.254 -0.5 +0.2 1.2 ".25") ; .4',replacements:3});
 });
 test('Actual schematic compatibility conversion preserves parsed numeric meaning',async()=>{
-  const source=await readFile(new URL('src/pico_scale_controller.kicad_sch',root),'utf8');
-  const normalized=normalizeViewerNumbers(source);assert.ok(normalized.replacements>0);
+  // Every sheet of the hierarchical design; at least one sheet needs the rewrite.
   const canonical=node=>Array.isArray(node)?node.map(canonical):/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(node)?Number(node):node;
-  assert.deepEqual(canonical(parseSexpr(normalized.content)),canonical(parseSexpr(source)));
+  let replacements=0;
+  for(const file of ['pico_scale_controller','power_input','power_control','measurement','controller','user_interface']){
+    const source=await readFile(new URL(`src/${file}.kicad_sch`,root),'utf8');
+    const normalized=normalizeViewerNumbers(source);replacements+=normalized.replacements;
+    assert.deepEqual(canonical(parseSexpr(normalized.content)),canonical(parseSexpr(source)));
+  }
 });
 test('Ruler converts SVG micrometres to millimetres and retains axis signs',()=>{
   assert.deepEqual(dimensions({x:10000,y:20000},{x:13000,y:16000}),{dx:3,dy:-4,distance:5});

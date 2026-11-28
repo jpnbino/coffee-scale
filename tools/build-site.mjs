@@ -5,6 +5,7 @@ import { ensureDir, fileDigest, htmlEncode, htmlSafeJson, readJson, resolveChild
 import { markdownToHtml, readCsv } from './lib/formats.mjs';
 import { versionSite } from './lib/cache-bust.mjs';
 import { summariseRecord } from '../web/review-record.mjs';
+import { readSchematic } from './schematic-nets.mjs';
 
 /**
  * Pre-order review records committed under reviews/ (downloaded from the Gerber
@@ -38,6 +39,7 @@ export function buildSite({ root, output, config, buildId, assembly }) {
   cpSync(`${web}/vendor`, `${site}/vendor`, { recursive: true });
   ensureDir(`${site}/source`); ensureDir(`${site}/files`);
   for (const extension of ['kicad_sch', 'kicad_pcb']) copyFileSync(`${output}/source/${name}.${extension}`, `${site}/source/${name}.${extension}`);
+  for (const file of Object.keys(readSchematic(`${output}/source/${name}.kicad_sch`).files).filter(f => f !== '__rootName')) copyFileSync(`${output}/source/${file}`, `${site}/source/${file}`);
 
   const docs = resolveChildPath(root, config.documentationDirectory);
   // Diagrams are versioned beside the docs and referenced as diagrams/*.svg.
