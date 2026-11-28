@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { boardData } from '../tools/board-data.mjs';
 import { fabCheck, pinNames, readPlacement, CENTROID_TOLERANCE_MM } from '../tools/fab-check.mjs';
+import { readSchematic } from '../tools/schematic-nets.mjs';
 import { insidePad, segmentDistance, hitTest } from '../web/fab-geometry.mjs';
 
 const root = new URL('../', import.meta.url);
 const pcbSource = readFileSync(new URL('src/pico_scale_controller.kicad_pcb', root), 'utf8');
-const schSource = readFileSync(new URL('src/pico_scale_controller.kicad_sch', root), 'utf8');
+// The hierarchical schematic: the root sheet and every sub-sheet it uses.
+const schSource = readSchematic(fileURLToPath(new URL('src/pico_scale_controller.kicad_sch', root)));
 const board = boardData(pcbSource);
 
 // A placement file like the one the release writes: KiCad origins, Y flipped.
@@ -33,7 +36,7 @@ test('Centred parts pass; parts placed by pin 1 are reported', () => {
   const q4 = result.parts.find(p => p.ref === 'Q4');
   assert.equal(q4.body.source, 'courtyard');
   assert.ok(q4.placement.offsetMm < CENTROID_TOLERANCE_MM);
-  assert.deepEqual(q4.pads.map(p => `${p.number}${p.name}=${p.net}`), ['1G=USB5', '2S=SYS_PRE', '3D=BAT_P']);
+  assert.deepEqual(q4.pads.map(p => `${p.number}${p.name}=${p.net}`), ['1G=Power input/USB5', '2S=SYS_PRE', '3D=Power input/BAT_P']);
   // The JST connector's footprint origin is pin 1, not the middle of the body.
   assert.deepEqual(result.findings.map(f => f.ref), ['J4']);
   assert.match(result.findings[0].message, /mm from the courtyard centre and [\d.]+ mm from the pad centre/);
@@ -70,7 +73,7 @@ test('Hit-testing finds rotated pads, tracks and part bodies', () => {
   const check = fabCheck({ pcbSource, schSource, board });
   const q4 = check.parts.find(p => p.ref === 'Q4'), pad1 = q4.pads.find(p => p.number === '1');
   const hit = hitTest(check, board, [pad1.x, pad1.y], { only: 'top' });
-  assert.equal(hit.kind, 'pad'); assert.equal(hit.part.ref, 'Q4'); assert.equal(hit.net, 'USB5');
+  assert.equal(hit.kind, 'pad'); assert.equal(hit.part.ref, 'Q4'); assert.equal(hit.net, 'Power input/USB5');
   const segment = board.segments.find(s => s.net && s.layer === 'F.Cu');
   const middle = [(segment.start[0] + segment.end[0]) / 2, (segment.start[1] + segment.end[1]) / 2];
   const onTrack = hitTest(check, board, middle, { only: 'top' });

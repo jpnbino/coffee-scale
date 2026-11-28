@@ -3,13 +3,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { numberViewerNets } from '../tools/build-viewer-data.mjs';
-import { placePin, schematicNets } from '../tools/schematic-nets.mjs';
+import { placePin, schematicNets, readSchematic } from '../tools/schematic-nets.mjs';
 import { boardData } from '../tools/board-data.mjs';
 import { children, parseSexpr } from '../tools/kicad-sexpr.mjs';
 import { PALETTES, applyPalette, parseColour, snapshotTheme } from '../web/viewer-themes.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+const design = dir => readSchematic(fileURLToPath(new URL(`../${dir}/pico_scale_controller.kicad_sch`, import.meta.url)));
 const revisions = ['src', 'src/concept-revD', 'src/revision-revE'];
 
 test('viewer net numbering rewrites references, adds a table and leaves text alone', () => {
@@ -33,7 +35,7 @@ for (const dir of revisions) {
   });
 
   test(`schematic net tracing for ${dir} matches every board net without conflicts`, () => {
-    const nets = schematicNets(read(`${dir}/pico_scale_controller.kicad_sch`), boardData(read(`${dir}/pico_scale_controller.kicad_pcb`)));
+    const nets = schematicNets(design(dir), boardData(read(`${dir}/pico_scale_controller.kicad_pcb`)));
     assert.deepEqual(nets.conflicts, []); assert.deepEqual(nets.missing, []); assert.equal(nets.unassignedGroups, 0);
     // Every traced pin must belong to the PCB net it is filed under.
     const pads = new Map(boardData(read(`${dir}/pico_scale_controller.kicad_pcb`)).components.flatMap(c => c.pads.map(p => [`${c.ref}.${p.number}`, p.net])));
@@ -43,8 +45,19 @@ for (const dir of revisions) {
   });
 }
 
+test('Hierarchical sheets: labels join through sheet pins, items carry their sheet', () => {
+  const nets = schematicNets(design('src'), boardData(read('src/pico_scale_controller.kicad_pcb')));
+  assert.equal(nets.schemaVersion, 2);
+  assert.deepEqual(nets.sheets.map(s => s.path), ['/', '/Power input/', '/Power control/', '/Measurement/', '/Controller/', '/User interface/']);
+  // HX_DOUT runs from the HX711 (Measurement) through the root sheet to the Pico (Controller).
+  const sheetsOf = name => [...new Set([...nets.nets[name].wires, ...nets.nets[name].pins].map(item => item.at(-1)))].sort();
+  assert.deepEqual(sheetsOf('/HX_DOUT'), [0, 3, 4]);
+  assert.ok(nets.nets['/Measurement/CELL_A_P'].pins.every(p => p.at(-1) === 3));
+  assert.ok(nets.nets.GND.pins.length > 40, 'power symbols on every sheet join one GND');
+});
+
 test('PWR_FLAG markers do not join the nets they flag', () => {
-  const nets = schematicNets(read('src/pico_scale_controller.kicad_sch'), boardData(read('src/pico_scale_controller.kicad_pcb')));
+  const nets = schematicNets(design('src'), boardData(read('src/pico_scale_controller.kicad_pcb')));
   const flagged = Object.entries(nets.nets).filter(([, g]) => g.pins.some(p => String(p[2]).startsWith('#FLG'))).map(([name]) => name);
   assert.ok(flagged.length >= 2, 'flags sit on several distinct nets');
 });
@@ -87,4 +100,7 @@ test('Viewer deep links accept parts and nets, with or without the leading slash
   assert.equal(resolveNet('/HX_DOUT', n => known.has(n)), '/HX_DOUT');
   assert.equal(resolveNet('GND', n => known.has(n)), 'GND');
   assert.equal(resolveNet('NOPE', n => known.has(n)), null);
+  const sheets = new Set(['/Measurement/CELL_A_P', '/A/X', '/B/X']);
+  assert.equal(resolveNet('CELL_A_P', n => sheets.has(n), [...sheets]), '/Measurement/CELL_A_P');
+  assert.equal(resolveNet('X', n => sheets.has(n), [...sheets]), null, 'ambiguous short names resolve to nothing');
 });

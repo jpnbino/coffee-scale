@@ -17,13 +17,15 @@ the PCB at the same time.
 
 ## Where it stands
 
-- **Hardware:** Revision E is a routed, electrically checked design. It has not
-  been built or bench-tested, and it is not production-qualified.
+- **Hardware:** Rev A is a routed, electrically checked design: the first
+  revision intended for a build. It has not been built or bench-tested, and it
+  is not production-qualified. Earlier design iterations (C, D, E) were never
+  built; two are kept for comparison on the Versions page.
 - **Firmware:** prototype firmware runs on a breadboard build and has been used to
   brew coffee. It lives in
   [coffee-scale-firmware](https://github.com/jpnbino/coffee-scale-firmware) and
   is not yet ported to this board.
-- **Not yet done:** physical testing of Rev E, supplier-approved parts, battery
+- **Not yet done:** physical testing of Rev A, supplier-approved parts, battery
   approval, the enclosure, and a licence.
 
 The board is 100 × 60 mm, two copper layers, 1.6 mm thick, with rounded corners

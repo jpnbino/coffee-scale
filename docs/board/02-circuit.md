@@ -14,10 +14,28 @@ The bridge signal is tiny: about 1.6 µV per gram if the prototype calibration
 holds for this cell, so a tenth of a gram is roughly 160 nV. The HX711 sees it on
 [CELL_A_P](https://jpnbino.github.io/coffee-scale/explore.html?net=CELL_A_P) and [CELL_A_N](https://jpnbino.github.io/coffee-scale/explore.html?net=CELL_A_N), after the 10 nF C0G capacitor [C6](https://jpnbino.github.io/coffee-scale/explore.html?part=C6). Its
 RATE pin is tied to ground, fixing the output at 10 samples per second, and the
-Pico reads it over [HX_DOUT](https://jpnbino.github.io/coffee-scale/explore.html?net=HX_DOUT) and [HX_SCK](https://jpnbino.github.io/coffee-scale/explore.html?net=HX_SCK). Both the bridge excitation
-and the ADC reference come from the shared 3.3 V rail; whether buck-boost ripple
-and Wi-Fi bursts stay below the noise floor is the first thing to measure on a
-built board.
+Pico reads it over [HX_DOUT](https://jpnbino.github.io/coffee-scale/explore.html?net=HX_DOUT) and [HX_SCK](https://jpnbino.github.io/coffee-scale/explore.html?net=HX_SCK).
+
+### Analog supply and the A/B noise test
+
+The bridge excitation (E+) and the HX711 analog supply and reference (AVDD) share
+one net, [AVDD_HX](https://jpnbino.github.io/coffee-scale/explore.html?net=AVDD_HX). Solder jumper [JP1](https://jpnbino.github.io/coffee-scale/explore.html?part=JP1) chooses where it comes from:
+
+- **1–2, as delivered (copper bridge):** [U6](https://jpnbino.github.io/coffee-scale/explore.html?part=U6), a TPS7A2028 low-noise LDO, post-regulates
+  the 3V3 rail to 2.8 V, with [C22](https://jpnbino.github.io/coffee-scale/explore.html?part=C22) at its output and [C23](https://jpnbino.github.io/coffee-scale/explore.html?part=C23) at the AVDD pin.
+  Because the buck-boost holds 3.3 V over the whole battery range, the LDO stays
+  in regulation; its rejection reduces the switcher ripple and Wi-Fi bursts that
+  would otherwise reach the bridge.
+- **2–3:** the shared 3V3 rail directly, as in the earlier design iterations.
+
+To compare them, measure with 1–2, then cut the bridge between pads 1 and 2 and
+bridge 2–3 with solder; use the noise checks in the firmware repository (inputs
+shorted, unloaded, fixed mass, Wi-Fi on and off). The measurement is ratiometric:
+counts per gram do not change with the supply, but at 2.8 V the bridge signal is
+about 15 % smaller in volts, so the LDO has to remove more than that share of
+noise to be worthwhile. VSUP and DVDD stay on 3V3, the higher of the two supplies,
+as the HX711 datasheet asks when its on-chip regulator is not used. This is a
+design intent; neither option has been measured yet.
 
 The carrier supplies regulated 3.3 V to Pico pin 36. Pin 37, 3V3_EN, is grounded
 to disable the Pico's onboard regulator. VSYS and VBUS are unused. **Do not

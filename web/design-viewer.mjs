@@ -36,7 +36,7 @@ function viewerOf(embed, timeout = 30000) {
   });
 }
 
-function embedFor(src) {
+function embedFor(src, extra = []) {
   const embed = document.createElement('kicanvas-embed');
   embed.setAttribute('controls', 'full');
   // No click-to-interact layer: it swallows the first click after every focus
@@ -45,6 +45,12 @@ function embedFor(src) {
   const source = document.createElement('kicanvas-source');
   source.setAttribute('src', src);
   embed.append(source);
+  // Hierarchical schematics: each sub-sheet file beside the root, as the root names it.
+  for (const url of extra) {
+    const sheet = document.createElement('kicanvas-source');
+    sheet.setAttribute('src', url);
+    embed.append(sheet);
+  }
   return embed;
 }
 
@@ -53,13 +59,60 @@ export async function mountDesignViewer(version) {
   status.textContent = 'Loading the schematic and PCB viewers…';
   await import('./vendor/kicanvas.js');
   const [board, nets] = await Promise.all([json(`review/${version.metadata}`), json(artifactUrl(version, 'schematicNets'))]);
-  const schEmbed = embedFor(artifactUrl(version, 'native')), pcbEmbed = embedFor(artifactUrl(version, 'nativeBoard'));
+  // Sheets of a hierarchical design (schematic-nets schema 2); index 0 is the root sheet.
+  const sheets = nets.sheets ?? [{ index: 0, file: '', name: '', path: '/' }];
+  const rootUrl = artifactUrl(version, 'native'), base = rootUrl.slice(0, rootUrl.lastIndexOf('/') + 1);
+  const sheetUrls = sheets.filter(sheet => sheet.index > 0).map(sheet => base + sheet.file);
+  const schEmbed = embedFor(rootUrl, sheetUrls), pcbEmbed = embedFor(artifactUrl(version, 'nativeBoard'));
   const overlay = Object.assign(document.createElement('canvas'), { className: 'dv-overlay' });
   overlay.setAttribute('aria-hidden', 'true');
   byId('dv-sch-pane').append(schEmbed, overlay);
   byId('dv-pcb-pane').append(pcbEmbed);
   app.hidden = false;
   const [sch, pcb] = await Promise.all([viewerOf(schEmbed), viewerOf(pcbEmbed)]);
+
+  // ------------------------------------------------------------ sheets
+  // KiCanvas keeps the open sheet on its project; the viewer object stays the same
+  // and loads the new sheet. Geometry carries its sheet index as the last element.
+  const project = (() => {
+    const seen = new Set(), walk = (node, depth) => {
+      if (!node || depth > 12 || seen.has(node)) return null; seen.add(node);
+      if (node.project?.set_active_page && node.project?.pages) return node.project;
+      for (const kid of [...(node.shadowRoot?.children ?? []), ...(node.children ?? [])]) { const found = walk(kid, depth + 1); if (found) return found; }
+      return null;
+    };
+    return walk(schEmbed, 0);
+  })();
+  const sheetOfItem = (nets.schemaVersion ?? 1) >= 2 ? item => Number(item.at(-1)) : () => 0;
+  const activeSheet = () => {
+    const page = project?.active_page;
+    if (!page || sheets.length < 2) return 0;
+    if (project.root_schematic_page && page === project.root_schematic_page) return 0;
+    return sheets.find(sheet => sheet.index > 0 && sheet.file === page.filename)?.index ?? 0;
+  };
+  async function openSheet(index) {
+    if (!project || sheets.length < 2 || index === activeSheet()) return;
+    const page = index === 0 ? project.root_schematic_page : [...project.pages()].find(p => p.filename === sheets[index].file);
+    if (!page) return;
+    const before = sch.schematic;
+    project.set_active_page(page);
+    // Wait for the viewer to load and paint the new sheet.
+    const started = performance.now();
+    while ((sch.schematic === before || !sch.loaded?.isOpen) && performance.now() - started < 5000) await new Promise(r => setTimeout(r, 50));
+    await new Promise(r => requestAnimationFrame(r));
+  }
+  const onSheet = (items, index) => items.filter(item => sheetOfItem(item) === index);
+  const sheetFor = name => {  // the open sheet if it shows the net, otherwise the sheet showing most of it
+    const geometry = nets.nets[name]; if (!geometry) return null;
+    const count = new Map();
+    for (const item of [...geometry.wires, ...geometry.labels, ...geometry.pins]) count.set(sheetOfItem(item), (count.get(sheetOfItem(item)) ?? 0) + 1);
+    if (count.has(activeSheet())) return activeSheet();
+    return [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  };
+  const sheetOfPart = ref => {
+    for (const geometry of Object.values(nets.nets)) for (const pin of geometry.pins) if (pin[2] === ref) return sheetOfItem(pin);
+    return null;
+  };
 
   // ------------------------------------------------------------ themes
   const builtIn = { schematic: snapshotTheme(sch.theme), board: snapshotTheme(pcb.theme) };
@@ -94,9 +147,14 @@ export async function mountDesignViewer(version) {
     viewer.viewport.camera.bbox = new BBox(x, y, Math.max(...xs) + margin - x, Math.max(...ys) + margin - y);
     viewer.draw();
   }
-  function zoomToNet(name, { schematic = true, board: zoomBoard = true } = {}) {
+  async function zoomToNet(name, { schematic = true, board: zoomBoard = true } = {}) {
     const geometry = nets.nets[name];
-    if (schematic && geometry) zoomTo(sch, [...geometry.wires.flatMap(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]]), ...geometry.pins, ...geometry.labels], 10);
+    if (schematic && geometry) {
+      const index = sheetFor(name);
+      if (index !== null) await openSheet(index);
+      const here = activeSheet();
+      zoomTo(sch, [...onSheet(geometry.wires, here).flatMap(([x1, y1, x2, y2]) => [[x1, y1], [x2, y2]]), ...onSheet(geometry.pins, here), ...onSheet(geometry.labels, here)], 10);
+    }
     if (zoomBoard) {
       const points = board.components.flatMap(c => c.pads.filter(p => p.net === name).map(p => [p.x, p.y]));
       for (const s of [...board.segments, ...board.arcs]) if (s.net === name) points.push(s.start, s.end);
@@ -104,11 +162,12 @@ export async function mountDesignViewer(version) {
       zoomTo(pcb, points, 3);
     }
   }
-  const netAtPoint = new Map();
+  const netAtPoint = new Map();  // keyed by sheet and point
   for (const [name, geometry] of Object.entries(nets.nets)) {
-    for (const [x1, y1, x2, y2] of geometry.wires) { netAtPoint.set(pointKey(x1, y1), name); netAtPoint.set(pointKey(x2, y2), name); }
-    for (const [x, y] of [...geometry.labels, ...geometry.pins]) netAtPoint.set(pointKey(x, y), name);
+    for (const wire of geometry.wires) { const [x1, y1, x2, y2] = wire, s = sheetOfItem(wire); netAtPoint.set(`${s}|${pointKey(x1, y1)}`, name); netAtPoint.set(`${s}|${pointKey(x2, y2)}`, name); }
+    for (const item of [...geometry.labels, ...geometry.pins]) netAtPoint.set(`${sheetOfItem(item)}|${pointKey(item[0], item[1])}`, name);
   }
+  const netAt = (x, y) => netAtPoint.get(`${activeSheet()}|${pointKey(x, y)}`);
 
   let currentNet = null, syncing = false;
   const kicanvasHighlight = pcb.highlight_net.bind(pcb);
@@ -130,8 +189,10 @@ export async function mountDesignViewer(version) {
     Object.assign(overlay.style, { left: `${rect.left - host.left}px`, top: `${rect.top - host.top}px`, width: `${rect.width}px`, height: `${rect.height}px` });
     overlay.width = Math.round(rect.width * ratio); overlay.height = Math.round(rect.height * ratio);
     const g = overlay.getContext('2d'); g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, rect.width, rect.height);
-    const geometry = currentNet && nets.nets[currentNet];
-    if (!geometry) return;
+    const all = currentNet && nets.nets[currentNet];
+    if (!all) return;
+    const here = activeSheet();
+    const geometry = { wires: onSheet(all.wires, here), pins: onSheet(all.pins, here), labels: onSheet(all.labels, here) };
     const camera = sch.viewport.camera, at = (x, y) => { const p = camera.world_to_screen({ x, y }); return [p.x, p.y]; };
     const scale = Math.hypot(...at(1, 0).map((v, i) => v - at(0, 0)[i]));
     const colour = PALETTES[themeSelect.value]?.highlight ?? '#ff00cc';
@@ -164,8 +225,9 @@ export async function mountDesignViewer(version) {
       : 'Click a part to find it in both views; click a track, pad, wire or label to highlight its net.';
   }
 
-  function selectPart(ref, from) {
+  async function selectPart(ref, from) {
     if (!ref) return;
+    if (from !== 'sch') { const index = sheetOfPart(ref); if (index !== null) await openSheet(index); }
     syncing = true;
     try {
       if (from !== 'pcb') { pcb.select(ref); if (pcb.selected) pcb.zoom_to_selection(); }
@@ -185,7 +247,7 @@ export async function mountDesignViewer(version) {
     if (!item) return;
     if (item.reference && item.lib_id !== undefined) return later(() => selectPart(item.reference, 'sch'));
     const position = item.at?.position ?? item.pts?.[0];
-    const name = position && (netAtPoint.get(pointKey(position.x, position.y)) ?? item.pts?.map(p => netAtPoint.get(pointKey(p.x, p.y))).find(Boolean));
+    const name = position && (netAt(position.x, position.y) ?? item.pts?.map(p => netAt(p.x, p.y)).find(Boolean));
     if (name) later(() => selectNet(name, { fromSch: true }));
   });
   pcb.addEventListener('kicanvas:select', event => {
@@ -259,7 +321,7 @@ export async function mountDesignViewer(version) {
   // ------------------------------------------------------------ deep links
   function applyDeepLink() {
     const link = viewerLink(location.search);
-    const net = resolveNet(link.net, name => Boolean(nets.nets[name] || padsByNet.has(name)));
+    const net = resolveNet(link.net, name => Boolean(nets.nets[name] || padsByNet.has(name)), allNets);
     if (net) {
       selectNet(net, { zoom: true });
       byId('dv-net-list').querySelector(`button[data-net="${CSS.escape(net)}"]`)?.scrollIntoView({ block: 'nearest' });

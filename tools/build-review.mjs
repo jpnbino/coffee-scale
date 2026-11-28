@@ -1,6 +1,7 @@
 // Revision-review snapshots: current build plus verified historical releases (formerly Build-Review.ps1).
 import { copyFileSync, cpSync, existsSync, readdirSync, writeFileSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
+import { readSchematic } from './schematic-nets.mjs';
 import { ensureDir, fileDigest, readJson, resolveChildPath, runKiCad, runNode, writeJson } from './lib/common.mjs';
 import { zipDirectory } from './lib/formats.mjs';
 
@@ -59,7 +60,8 @@ export function buildReview({ root, output, config, buildId, kicad }) {
       copyFileSync(`${release}/manifest.json`, `${folder}/historical-validation.json`);
       validation = 'Historical validation record; source/manufacturing hashes verified. Review drawings re-rendered with current toolchain.';
     }
-    copyInto([nativePcb, nativeSch], `${folder}/source`);
+    const sheetFiles = Object.keys(readSchematic(nativeSch).files).filter(f => f !== '__rootName').map(f => join(dirname(nativeSch), f));
+    copyInto([nativePcb, nativeSch, ...sheetFiles], `${folder}/source`);
     if (statistics !== `${folder}/statistics.json`) copyFileSync(statistics, `${folder}/statistics.json`);
     copyInto(filesIn(gerbers), `${folder}/gerbers`);
     runNode(join(tools, 'board-data.mjs'), [nativePcb, `${folder}/board.json`], `Board metadata failed: ${id}`);

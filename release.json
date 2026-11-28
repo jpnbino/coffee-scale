@@ -2,14 +2,15 @@
   "schemaVersion": 1,
   "project": {
     "name": "Coffee Scale Controller",
-    "revision": "E",
+    "revision": "A",
     "sourceDirectory": "src",
     "basename": "pico_scale_controller",
     "kicadMajor": 10
   },
   "outputDirectory": "build/releases",
   "inputFiles": [
-    "pico_scale_controller.kicad_pcb", "pico_scale_controller.kicad_sch",
+    "pico_scale_controller.kicad_pcb", "pico_scale_controller.kicad_sch", "power_input.kicad_sch", "power_control.kicad_sch",
+    "measurement.kicad_sch", "controller.kicad_sch", "user_interface.kicad_sch",
     "pico_scale_controller.kicad_pro", "pico_scale_controller.kicad_dru",
     "Scale.kicad_sym", "fp-lib-table", "sym-lib-table", "user-placement-lock.json"
   ],
@@ -35,8 +36,8 @@
     "placementReviewBoardSha256": ""
   },
   "history": [
-    {"id":"revD","label":"Rev D","projectDirectory":"src/concept-revD","releaseDirectory":"src/fabrication/revD"},
-    {"id":"revE-archive","label":"Rev E · archived fabrication","projectDirectory":"src/revision-revE","releaseDirectory":"src/fabrication/revE"}
+    {"id":"revD","label":"Design iteration D (not built)","projectDirectory":"src/concept-revD","releaseDirectory":"src/fabrication/revD"},
+    {"id":"revE-archive","label":"Design iteration E (not built)","projectDirectory":"src/revision-revE","releaseDirectory":"src/fabrication/revE"}
   ],
   "documentationDirectory": "docs/board",
   "siteDirectory": "web"

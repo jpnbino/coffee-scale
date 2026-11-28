@@ -13,9 +13,15 @@ export function viewerLink(search) {
   };
 }
 
-/** Schematic nets carry a leading `/` (`/HX_DOUT`); links may leave it out. */
-export function resolveNet(name, isKnown) {
+/**
+ * Schematic nets carry a leading `/` (`/HX_DOUT`); links may leave it out. Nets
+ * local to a sheet are named with the sheet (`/Measurement/CELL_A_P`); a link
+ * may give the short name (`CELL_A_P`) when exactly one known net ends with it.
+ */
+export function resolveNet(name, isKnown, known = []) {
   if (!name) return null;
-  for (const candidate of [name, `/${name.replace(/^\/+/, '')}`]) if (isKnown(candidate)) return candidate;
-  return null;
+  const bare = name.replace(/^\/+/, '');
+  for (const candidate of [name, `/${bare}`]) if (isKnown(candidate)) return candidate;
+  const suffix = known.filter(net => net.endsWith(`/${bare}`));
+  return suffix.length === 1 ? suffix[0] : null;
 }

@@ -9,6 +9,7 @@ import { parseSexpr, child, children, atom, point, angle } from './kicad-sexpr.m
 import { parseCsv } from './lib/formats.mjs';
 import { insidePad } from '../web/fab-geometry.mjs';
 import { readFlashes } from './gerber-flashes.mjs';
+import { readSchematic } from './schematic-nets.mjs';
 
 /** A placement point further than this from the part's body is reported. */
 export const CENTROID_TOLERANCE_MM = 0.5;
@@ -69,6 +70,14 @@ export function pours(pcbSource) {
 
 /** Symbol pin names per reference and pin number, e.g. Q4 → { 1: 'G', 2: 'S', 3: 'D' }. */
 export function pinNames(schSource) {
+  // Hierarchical designs: every sheet's symbols, each sheet with its own library cache.
+  if (typeof schSource !== 'string') {
+    const merged = new Map();
+    for (const text of [schSource.root, ...Object.entries(schSource.files).filter(([k]) => k !== '__rootName').map(([, v]) => v)]) {
+      for (const [ref, names] of pinNames(text)) merged.set(ref, { ...(merged.get(ref) ?? {}), ...names });
+    }
+    return merged;
+  }
   const schematic = parseSexpr(schSource), library = new Map();
   for (const symbol of children(child(schematic, 'lib_symbols') ?? [], 'symbol')) {
     const names = {};
@@ -232,7 +241,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   if (placementPath && !existsSync(placementPath)) throw new Error(`Placement file not found: ${placementPath}`);
   const hasPlacement = Boolean(placementPath);
   const result = fabCheck({
-    pcbSource: readFileSync(pcb, 'utf8'), schSource: readFileSync(sch, 'utf8'), board: JSON.parse(readFileSync(boardJson, 'utf8')),
+    pcbSource: readFileSync(pcb, 'utf8'), schSource: readSchematic(sch), board: JSON.parse(readFileSync(boardJson, 'utf8')),
     placementCsv: hasPlacement ? readFileSync(placementPath, 'utf8') : null, placementName: hasPlacement ? placementPath.replace(/^.*[\\/]/, '') : null,
     pasteSources, copperSources,
   });

@@ -1,15 +1,17 @@
 # Coffee Scale Controller — working notes for Claude
 
-Open-hardware coffee-scale controller board, currently **Revision E**: a routed,
+Open-hardware coffee-scale controller board, currently **Rev A**: a routed,
 electrically checked prototype. It is not bench-validated, production-qualified
 or supplier-approved. Keep that distinction in everything you write.
 
 ## Repository layout
 
-- `src/` — authoritative KiCad 10 design (`pico_scale_controller.*`), project
+- `src/` — authoritative KiCad 10 design (`pico_scale_controller.*`, a root
+  sheet with five hierarchical sheets: `power_input`, `power_control`,
+  `measurement`, `controller`, `user_interface`), project
   libraries (`Scale.kicad_sym`, `Scale.pretty/`, `models/`), revision snapshots
-  (`concept-revC/`, `concept-revD/`, `revision-revE/`) and historical
-  fabrication records (`fabrication/`).
+  (`concept-revC/`, `concept-revD/`, `revision-revE/`: design iterations that
+  were never built) and their fabrication records (`fabrication/`).
 - `release.json` — release configuration, revision history, manufacturing and
   mechanical parameters. `release.mjs` reads it.
 - `assembly/profile.csv` — assembly stages/sourcing overrides read by the
@@ -71,7 +73,7 @@ local and CI commands identical; pin tool versions.
 ## Hardware safety notes to keep intact
 
 Firmware lives in jpnbino/coffee-scale-firmware; it targets the breadboard
-prototype and is not yet ported to Rev E. Battery chemistry, ratings, polarity and thermal
+prototype and is not yet ported to Rev A. Battery chemistry, ratings, polarity and thermal
 limits are unverified. Do not connect the Pico's USB port while using the
 external-power arrangement. Enclosure, display and load-cell fit is
 provisional. No license has been chosen yet; do not add one without the owner.

@@ -227,7 +227,8 @@ export function createFabOverlay({ svg, viewport, isMeasuring, mirrored }) {
       group.append(layer);
       renderFindings(); renderSelection();
       const link = viewerLink(location.search);
-      const net = resolveNet(link.net, name => check.parts.some(part => part.pads.some(pad => pad.net === strip(name))));
+      const known = [...new Set(check.parts.flatMap(part => part.pads.map(pad => `/${pad.net}`)))];
+      const net = resolveNet(link.net, name => check.parts.some(part => part.pads.some(pad => pad.net === strip(name))), known);
       const part = link.part && check.parts.find(p => p.ref === link.part);
       if (part || net) requestAnimationFrame(() => select({ part: part || null, net: net ? strip(net) : null }, { zoom: true }));
       else redraw();
