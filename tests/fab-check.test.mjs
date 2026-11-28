@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { boardData } from '../tools/board-data.mjs';
 import { fabCheck, pinNames, readPlacement, CENTROID_TOLERANCE_MM } from '../tools/fab-check.mjs';
 import { readSchematic } from '../tools/schematic-nets.mjs';
@@ -9,7 +10,7 @@ import { insidePad, segmentDistance, hitTest } from '../web/fab-geometry.mjs';
 const root = new URL('../', import.meta.url);
 const pcbSource = readFileSync(new URL('src/pico_scale_controller.kicad_pcb', root), 'utf8');
 // The hierarchical schematic: the root sheet and every sub-sheet it uses.
-const schSource = readSchematic(new URL('src/pico_scale_controller.kicad_sch', root).pathname);
+const schSource = readSchematic(fileURLToPath(new URL('src/pico_scale_controller.kicad_sch', root)));
 const board = boardData(pcbSource);
 
 // A placement file like the one the release writes: KiCad origins, Y flipped.

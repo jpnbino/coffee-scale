@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { numberViewerNets } from '../tools/build-viewer-data.mjs';
 import { placePin, schematicNets, readSchematic } from '../tools/schematic-nets.mjs';
 import { boardData } from '../tools/board-data.mjs';
@@ -10,7 +11,7 @@ import { children, parseSexpr } from '../tools/kicad-sexpr.mjs';
 import { PALETTES, applyPalette, parseColour, snapshotTheme } from '../web/viewer-themes.mjs';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
-const design = dir => readSchematic(new URL(`../${dir}/pico_scale_controller.kicad_sch`, import.meta.url).pathname);
+const design = dir => readSchematic(fileURLToPath(new URL(`../${dir}/pico_scale_controller.kicad_sch`, import.meta.url)));
 const revisions = ['src', 'src/concept-revD', 'src/revision-revE'];
 
 test('viewer net numbering rewrites references, adds a table and leaves text alone', () => {
