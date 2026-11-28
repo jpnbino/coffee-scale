@@ -1,4 +1,17 @@
-PICO SCALE CONTROLLER - ROUTED REVISION E / OWNER PLACEMENT
+PICO SCALE CONTROLLER - REV A (2026-11-28)
+
+Rev A is the first revision meant for a build. It starts from design iteration E
+(never built; the notes below describe it). Changes for Rev A: the schematic is
+split into a root sheet and five hierarchical sheets; U6 (TPS7A2028 LDO) with
+C21-C23 and solder jumper JP1 give the HX711 AVDD and bridge excitation a
+post-regulated 2.8 V supply, or the shared 3V3 rail for comparison; 27 GND
+stitching vias reconnect removed pour islands; duplicate track segments were
+removed. The board now has 73 footprints and 181 vias. See
+docs/board/05-mechanics-notes.md for the list.
+
+--- Notes from design iteration E ---
+
+PICO SCALE CONTROLLER - ROUTED ITERATION E / OWNER PLACEMENT
 
 SCHEMATIC / BOARD
 The schematic and PCB use matching named nets. All connections are routed on

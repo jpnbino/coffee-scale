@@ -8,18 +8,18 @@ a browser-based review portal.
 3D model, Gerbers and build files from the latest `main` build. It shows a
 prototype design for review, not a production or supplier approval.
 
-![Coffee Scale Controller Revision E prototype board, rendered isometrically from the authoritative KiCad design](docs/assets/coffee-scale-controller-revE-isometric.png)
+![Coffee Scale Controller Rev A prototype board, rendered isometrically from the authoritative KiCad design](docs/assets/coffee-scale-controller-revE-isometric.png)
 
-*Revision E routed prototype, shown as a faithful KiCad-derived isometric render.
+*Rev A routed prototype (render of the earlier iteration E layout), shown as a faithful KiCad-derived isometric render.
 The image is for design review; the hardware is not yet production-approved.*
 
 ## Current status
 
-- **Hardware:** Revision E routed prototype.
+- **Hardware:** Rev A routed prototype.
 - **Firmware:** prototype MicroPython firmware, tested on a breadboard build, is in
   [coffee-scale-firmware](https://github.com/jpnbino/coffee-scale-firmware);
   it is not yet ported to this PCB.
-- **Not complete:** Firmware for Rev E, physical validation, supplier approval, and final
+- **Not complete:** Firmware for Rev A, physical validation, supplier approval, and final
   assembly decisions.
 - **Authoritative design:** `src/`.
 - **Historical records:** `src/fabrication/` and revision snapshots under `src/`.
@@ -77,7 +77,7 @@ Every release build includes a browser-based review portal (`site/`):
 | Board statistics, Layer stackup | Counts and drill table; order parameters checked against KiCad, cross-section, track current estimates |
 | Gerber inspection | The exact manufacturing files, with layer presets, measurement and checks before ordering (placement, paste, pin maps) |
 | Build & manufacture, Enclosure & mechanics | Fabrication, assembly-draft and mechanical downloads |
-| Versions & changes | Rev D, archived Rev E and the current build compared |
+| Versions & changes | Design iterations D and E (never built) and the current build compared |
 | Documentation | The notes in `docs/board/` |
 
 ### Online

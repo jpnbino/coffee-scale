@@ -3,7 +3,7 @@
 How to compare revisions and inspect the exact files a PCB factory receives.
 
 The version catalogue retains viewable layouts, schematics and manufacturing
-files for Rev D, archived Rev E and the current build. It checks historical
+files for design iterations D and E (never built) and the current build. It checks historical
 source/file hashes, then re-renders review drawings with the current toolchain.
 The manufacturing files themselves are copied unchanged from their release.
 These selectors are verified release snapshots, not Git commits; linking them

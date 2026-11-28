@@ -3,7 +3,7 @@
 Maintainer notes: how the portal's viewers read KiCad 10 files, what was tested,
 and what they depend on. Not part of the reader-facing portal documentation.
 
-Tested on hardware Rev E with KiCad 10.0.8.
+Tested on hardware Rev A (hierarchical schematic, six sheets) with KiCad 10.0.8.
 
 | Feature | Result |
 |---|---|
@@ -14,8 +14,9 @@ Tested on hardware Rev E with KiCad 10.0.8.
 | Pinned KiCanvas native schematic, original source | Rejects leading-decimal numeric token at index 67130 |
 | Pinned KiCanvas with viewer-only numeric normalization | Renders schematic and symbol list; U5/HX711 selection exercised |
 | Pinned KiCanvas native PCB, original KiCad 10 source | Renders, but finds no nets (KiCad 10 names nets inline) |
-| Pinned KiCanvas PCB with viewer-only net table | Renders with layer panel; all 73 nets found and highlightable |
-| Schematic whole-net highlighting | Traced from the original files; all 73 nets match the board in Rev D, archived Rev E and current |
+| Pinned KiCanvas PCB with viewer-only net table | Renders with layer panel; all 76 Rev A nets found and highlightable |
+| Schematic whole-net highlighting | Traced from the original files across every sheet; all 76 Rev A nets and all 73 nets of iterations D and E match their boards |
+| Hierarchical sheets | Each sub-sheet is served beside the root as the root names it; picking a net or part on another sheet opens that sheet first |
 | Schematic ↔ PCB part and net cross-probing | Exercised in headless Chrome: U5 selected in both views; /HOLD_EN and /BTN1 highlighted in both |
 
 The default viewer uses native KiCad exports as its reference. KiCanvas loads

@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif">
-<title id="t">Coffee Scale controller, Rev E: wake, hold and shutdown sequence</title>
+<title id="t">Coffee Scale controller, Rev A: wake, hold and shutdown sequence</title>
 <desc id="d">Pressing the centre of the navigation switch charges HOLD_EN through Q5 and D3, which turns on the load switch and the 3.3 V rail. The Pico must drive PWR_HOLD high before the about 1 s RC hold of C20 and R16 runs out. To shut down, firmware releases PWR_HOLD after the button is released; HOLD_EN then decays and power turns off.</desc>
 <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#244f43"/></marker></defs>
 <rect width="900" height="420" fill="#f6f3eb"/>
 <text x="24" y="34" text-anchor="start" font-size="18" font-weight="600" fill="#242b28">Wake, hold and shutdown</text>
-<text x="24" y="54" text-anchor="start" font-size="12" font-weight="400" fill="#64716a">Rev E · not to scale · firmware contract for GP13 PWR_HOLD and GP14 NAV_PUSH</text>
+<text x="24" y="54" text-anchor="start" font-size="12" font-weight="400" fill="#64716a">Rev A · not to scale · firmware contract for GP13 PWR_HOLD and GP14 NAV_PUSH</text>
 <text x="24" y="96" text-anchor="start" font-size="13" font-weight="600" fill="#242b28">Centre press</text>
 <text x="24" y="112" text-anchor="start" font-size="11" font-weight="400" fill="#64716a">SW1 → WAKE_N low</text>
 <line x1="170" y1="118" x2="880" y2="118" stroke="#c9d0c6" stroke-width="1"/>
