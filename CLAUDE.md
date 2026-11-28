@@ -10,8 +10,8 @@ or supplier-approved. Keep that distinction in everything you write.
   sheet with five hierarchical sheets: `power_input`, `power_control`,
   `measurement`, `controller`, `user_interface`), project
   libraries (`Scale.kicad_sym`, `Scale.pretty/`, `models/`), revision snapshots
-  (`concept-revC/`, `concept-revD/`, `revision-revE/`: design iterations that
-  were never built) and their fabrication records (`fabrication/`).
+  (`concept-revD/`, `revision-revE/`: design iterations that were never built,
+  kept for the Versions page) and their fabrication records (`fabrication/`).
 - `release.json` — release configuration, revision history, manufacturing and
   mechanical parameters. `release.mjs` reads it.
 - `assembly/profile.csv` — assembly stages/sourcing overrides read by the
@@ -24,7 +24,7 @@ or supplier-approved. Keep that distinction in everything you write.
   helpers. `web/` — portal templates, viewer code, checksum-locked vendor assets.
 - `reviews/` — committed pre-order review records (JSON downloaded from the
   Gerber page's guided review); a person's review, not a test result.
-- `tests/` — `node:test` suites. `scripts/legacy/` — archived Python utilities.
+- `tests/` — `node:test` suites.
 - `build/`, `work/`, `tmp/`, `outputs/` — generated or scratch; ignored, never commit.
 
 ## Commands

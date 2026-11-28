@@ -33,8 +33,8 @@ have horizontal physical axes, grouped by function. Local decoupling and the
 switching cell remain compact. See revision-revE/REVISION_E_NOTES.txt.
 Rev A/B/C/D exports are historical; the main PCB matches revision-revE.
 The exact owner layout is backed up in backup-user-layout-before-revE.
-Original files are in backup-before-corrections-2225. The pre-routing board is
-also preserved in backup-before-routing.
+The pre-correction and pre-routing files are in the git history (backup folders
+removed in the Rev A clean-up).
 
 PICO PIN ASSIGNMENT
 GP0 UART_TX; GP1 UART_RX; GP4 I2C_SDA; GP5 I2C_SCL.
