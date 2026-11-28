@@ -1,0 +1,29 @@
+# Temporary: packages the pinned KiCad image's files so a cloud workspace
+# without Docker Hub access can run the same kicad-cli. Not part of releases.
+name: kicad-bundle
+on:
+  push:
+    branches: [tools/kicad-bundle]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free disk
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL; df -h /
+      - name: Export the image filesystem
+        run: |
+          docker pull kicad/kicad:10.0.8-full
+          id=$(docker create kicad/kicad:10.0.8-full)
+          mkdir out
+          docker export "$id" | tar -x -C out --exclude='usr/share/kicad/3dmodels/*' 2>/dev/null || true
+          du -sh out; ls out/usr/bin/kicad-cli
+          sudo tar -C out -cf - . | pigz -6 > kicad-10.0.8-full-rootfs.tar.gz
+          ls -l kicad-10.0.8-full-rootfs.tar.gz
+          split -b 1900m -d kicad-10.0.8-full-rootfs.tar.gz kicad-rootfs.part
+          sha256sum kicad-10.0.8-full-rootfs.tar.gz kicad-rootfs.part* | tee SHA256SUMS
+      - name: Upload to a draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create kicad-bundle-10.0.8 --draft --title "KiCad 10.0.8 rootfs (workspace tooling, draft)" --notes "Temporary tooling bundle; not a hardware release." --repo "$GITHUB_REPOSITORY" kicad-rootfs.part* SHA256SUMS
