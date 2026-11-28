@@ -111,3 +111,36 @@ export function recordMatches(record, boardSha256) {
 }
 
 export const storageKey = boardSha256 => `coffee-scale:pre-order-review:${boardSha256}`;
+
+// Records committed under reviews/ in the repository are summarised into the
+// portal data. Only the fields a page shows are kept; a malformed file fails the
+// build rather than being shown wrongly.
+export function summariseRecord(record, file) {
+  const fail = message => { throw new Error(`${file}: ${message}`); };
+  if (record?.schemaVersion !== RECORD_SCHEMA) fail(`schemaVersion must be ${RECORD_SCHEMA}`);
+  if (!/^[0-9a-f]{64}$/.test(record.boardSha256 ?? "")) fail("boardSha256 must be the board file's SHA-256");
+  if (!Array.isArray(record.items)) fail("items must be a list (download the record from the Gerber page)");
+  for (const item of record.items) if (!STATUSES.includes(item.status)) fail(`unknown status ${item.status} for ${item.id}`);
+  const count = status => record.items.filter(item => item.status === status).length;
+  return {
+    file, boardSha256: record.boardSha256, revision: record.revision ?? null, reviewer: record.reviewer || null,
+    updated: record.updated ?? null, completed: record.completed ?? null,
+    summary: { steps: record.items.length, looksRight: count("ok"), needsChange: count("change"), notReviewed: count("pending") },
+    changes: record.items.filter(item => item.status === "change").map(item => ({ ref: item.ref, title: item.title, note: item.note ?? "" })),
+  };
+}
+
+/** The newest committed record for this board file, or null. */
+export function latestReview(reviews = [], boardSha256) {
+  return reviews.filter(review => review.boardSha256 === boardSha256).sort((a, b) => String(b.updated).localeCompare(String(a.updated)))[0] ?? null;
+}
+
+/** One line for pages: who reviewed what, when, and what came out of it. */
+export function describeReview(review) {
+  if (!review) return null;
+  const s = review.summary, date = String(review.updated ?? "").slice(0, 10);
+  const who = review.reviewer ? ` by ${review.reviewer}` : "";
+  const outcome = s.needsChange ? `${s.needsChange} need${s.needsChange === 1 ? "s" : ""} a change (${review.changes.map(c => c.ref).join(", ")})`
+    : s.notReviewed ? `${s.looksRight} of ${s.steps} look right, ${s.notReviewed} not reviewed` : `all ${s.steps} steps look right`;
+  return { state: s.needsChange || s.notReviewed ? "todo" : "ok", text: `Pre-order review recorded ${date}${who}: ${outcome}` };
+}

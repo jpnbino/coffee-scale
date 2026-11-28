@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { parseSexpr, child, children, atom, number, point, angle } from './kicad-sexpr.mjs';
 import { boardData } from './board-data.mjs';
+import { maskSummary } from './mask-webs.mjs';
 import { edgeDistance, holeOf, segmentSegment } from '../web/manufacturability.mjs';
 
 const round = value => Math.round(value * 1000) / 1000;
@@ -186,7 +187,7 @@ export function pours(pcb, board) {
   };
 }
 
-export function boardMeasures(source) {
+export function boardMeasures(source, { maskLayers = [] } = {}) {
   const pcb = parseSexpr(source);
   if (pcb[0] !== 'kicad_pcb') throw new Error('Expected a KiCad PCB file');
   const board = boardData(source);
@@ -196,19 +197,23 @@ export function boardMeasures(source) {
     coordinates: 'Board millimetres, X right / Y down (KiCad axes); "at" is where the feature is.',
     silkscreen: silkscreen(pcb),
     pours: pours(pcb, board),
+    ...(maskLayers.length ? { mask: maskSummary(maskLayers, board) } : {}),
     limitations: [
       'Silkscreen sizes are the values set in KiCad (stroke width, text size height and stroke thickness); text height is KiCad\'s text size, not a measured glyph height. Filled silkscreen shapes are not lines and are not counted; outline (TrueType) fonts have no stroke thickness.',
       'Pours are measured from the fills saved in the board file: refill zones in KiCad before a release so they match the design. The outline distance needs a single gr_rect outline.',
       'Pour-to-hole distances are hole edge to filled copper edge, for via holes and plated pad holes on other nets; non-plated holes are not included.',
+      ...(maskLayers.length ? ['Solder-mask webs are measured on the released mask Gerbers: the smallest edge-to-edge distance between two pad openings on the same side (flashed openings; regions are counted, not measured). Openings that touch share one opening and have no web.'] : []),
     ],
   };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [input, output] = process.argv.slice(2);
-  if (!input || !output) throw new Error('Usage: node tools/board-measures.mjs <board.kicad_pcb> <out.json>');
-  const result = boardMeasures(readFileSync(input, 'utf8'));
+  const args = process.argv.slice(2), [input, output] = args.filter(arg => !arg.startsWith('--'));
+  if (!input || !output) throw new Error('Usage: node tools/board-measures.mjs <board.kicad_pcb> <out.json> [--mask=F_Mask.gts,B_Mask.gbs]');
+  const mask = (args.find(arg => arg.startsWith('--mask='))?.slice(7) ?? '').split(',').filter(Boolean);
+  const maskLayers = mask.map(file => ({ source: readFileSync(file, 'utf8'), side: /\.gbs$|B_Mask/i.test(file) ? 'bottom' : 'top' }));
+  const result = boardMeasures(readFileSync(input, 'utf8'), { maskLayers });
   writeFileSync(output, JSON.stringify(result));
   const s = result.silkscreen, p = result.pours, v = x => x ? `${x.value} mm` : 'n/a';
-  console.log(`Board measures: silk line ${v(s.lineWidth)}, text height ${v(s.textHeight)}, text stroke ${v(s.textThickness)}; pour to edge ${v(p.toEdge)}, via hole ${v(p.viaHoleToPour)}, pad hole ${v(p.padHoleToPour)}.`);
+  console.log(`Board measures: silk line ${v(s.lineWidth)}, text height ${v(s.textHeight)}, text stroke ${v(s.textThickness)}; pour to edge ${v(p.toEdge)}, via hole ${v(p.viaHoleToPour)}, pad hole ${v(p.padHoleToPour)}${result.mask ? `; mask web ${v(result.mask.web)} over ${result.mask.openings} openings` : ''}.`);
 }

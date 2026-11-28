@@ -142,6 +142,9 @@ export function measure(board, statistics = null, measures = null) {
     }
   }
   results.maskWeb = web && { value: round(web.value), where: web.where };
+  // The released mask Gerbers, when measured, are what the factory works from:
+  // they include mask expansion and webs between different parts.
+  if (measures?.mask?.web) results.maskWeb = measures.mask.web;
   // Copper pours: the smaller of the track/via/pad value and the pour value.
   const pours = measures?.pours;
   if (pours) {

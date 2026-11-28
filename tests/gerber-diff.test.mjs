@@ -72,3 +72,16 @@ test('Regions and totals convert to mm and mm²', () => {
   assert.equal(summary.removedMm2, 1); assert.equal(summary.commonMm2, 10);
   assert.deepEqual([0, 0.004, 0.4234, 12.34, 456.7].map(formatArea), ['0 mm²', '< 0.01 mm²', '0.42 mm²', '12.3 mm²', '457 mm²']);
 });
+
+test('outline changes are named before the per-layer numbers', async () => {
+  const { outlineChange } = await import('../web/gerber-diff-core.mjs');
+  const row = (a, b) => [{ key: '.gm1', base: { viewBox: a }, head: { viewBox: b } }];
+  const box = [84975, 73975, 100050, 60050];
+  assert.equal(outlineChange(row(box, box)), null);
+  assert.equal(outlineChange([{ key: '.gtl', base: {}, head: {} }]), null);
+  const moved = outlineChange(row(box, [94975, 73975, 100050, 60050]));
+  assert.deepEqual([moved.moved, moved.resized, moved.dx, moved.dy], [true, false, 10, 0]);
+  assert.match(moved.message, /^The board outline's centre moved 10 mm in X and 0 mm in Y\. If the board itself did not move, the drawing origin did/);
+  const resized = outlineChange(row(box, [84975, 73975, 110050, 60050]));
+  assert.match(resized.message, /^The board outline changed size, 100.05 × 60.05 mm → 110.05 × 60.05 mm and its centre moved 5 mm/);
+});

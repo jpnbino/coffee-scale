@@ -4,6 +4,18 @@ import { join, parse } from 'node:path';
 import { ensureDir, fileDigest, htmlEncode, htmlSafeJson, readJson, resolveChildPath, runNode, writeJson } from './lib/common.mjs';
 import { markdownToHtml, readCsv } from './lib/formats.mjs';
 import { versionSite } from './lib/cache-bust.mjs';
+import { summariseRecord } from '../web/review-record.mjs';
+
+/**
+ * Pre-order review records committed under reviews/ (downloaded from the Gerber
+ * page's guided review). Summaries go into data.js; a malformed record fails
+ * the build. The records are a person's review, not test results.
+ */
+export function committedReviews(root) {
+  const folder = join(root, 'reviews');
+  if (!existsSync(folder)) return [];
+  return readdirSync(folder).filter(name => name.endsWith('.json')).sort().map(name => summariseRecord(JSON.parse(readFileSync(join(folder, name), 'utf8')), `reviews/${name}`));
+}
 
 /**
  * Docs link to each other as `02-circuit.md` so the links also work when read on
@@ -51,7 +63,7 @@ export function buildSite({ root, output, config, buildId, assembly }) {
 
   // CSV stores booleans as text; expose real booleans to the browser.
   const parts = readCsv(`${output}/assembly/bom-with-stages.csv`).map(part => ({ ...part, Verified: part.Verified === 'True' }));
-  const data = { basename: name, parts, assembly, mechanical: readJson(`${output}/mechanical/interface.json`), statistics, manufacturing: config.manufacturing, fabCapabilities: readJson(join(root, 'fab-capabilities.json')) };
+  const data = { basename: name, parts, assembly, mechanical: readJson(`${output}/mechanical/interface.json`), statistics, manufacturing: config.manufacturing, fabCapabilities: readJson(join(root, 'fab-capabilities.json')), reviews: committedReviews(root) };
   writeFileSync(`${site}/data.js`, `window.releaseData = ${htmlSafeJson(data)};\n`, 'utf8');
   writeJson(`${site}/files/validation.json`, {
     buildId, hardwareRevision: config.project.revision, boardSha256: fileDigest(`${output}/source/${name}.kicad_pcb`),

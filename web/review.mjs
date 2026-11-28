@@ -6,6 +6,7 @@ import { svgNode, drawBoard, drawChanges, drawOutline, attachViewport } from "./
 import { catalogPromise, loadVersion } from "./review-data.mjs";
 import { selectedPromise } from './revision.mjs';
 import { openPair } from "./gerber-diff.mjs";
+import { outlineChange } from "./gerber-diff-core.mjs";
 import { formatArea } from "./gerber-diff-core.mjs";
 
 const byId = id => document.getElementById(id), text = (tag, value, props = {}) => Object.assign(document.createElement(tag), props, { textContent: value });
@@ -29,7 +30,7 @@ function repaint() {
   if (!pair) return;
   const { mode, layer } = state, kind = mode === "overlay" ? state.kind : "all", gerber = mode === "gerber";
   // Gerber difference has its own layer choice, legend and results; the design controls step aside.
-  byId("copper-group").hidden = gerber; byId("gdiff-layer-group").hidden = !gerber; byId("gdiff-results").hidden = !gerber; byId("gdiff-legend").hidden = !gerber;
+  byId("copper-group").hidden = gerber; byId("gdiff-layer-group").hidden = !gerber; byId("gdiff-results").hidden = !gerber; byId("gdiff-legend").hidden = !gerber; if (!gerber) byId("gdiff-outline").hidden = true;
   for (const id of ["change-show", "show-common-row", "design-legend"]) byId(id).hidden = gerber;
   document.querySelector("#compare .change-kinds").hidden = gerber;
   if (gerber) { clearInterval(blinker); byId("comparison-pair").hidden = true; byId("comparison-overlay").removeAttribute("hidden"); repaintGerber(); return; }
@@ -108,6 +109,8 @@ function fillLayerSelect(current) {
 async function renderTable(current) {
   const body = byId("gdiff-body"), rows = new Map();
   const mark = () => { for (const [key, tr] of rows) tr.setAttribute("aria-current", String(key === state.gerberLayer)); };
+  const moved = outlineChange(current.rows), warning = byId("gdiff-outline");
+  warning.hidden = !moved; warning.textContent = moved ? `Outline: ${moved.message}` : "";
   if (tableSession === current) { mark(); return; }
   tableSession = current; body.replaceChildren();
   const f = current.frame;
@@ -146,7 +149,7 @@ async function repaintGerber() {
   try {
     let current;
     try { current = await gerberSession(); }
-    catch (error) { if (ticket === gerberTicket) { tableSession = null; byId("gdiff-body").replaceChildren(); byId("gdiff-note").textContent = ""; byId("gdiff-layer").replaceChildren(); byId("gdiff-layer").dataset.session = ""; } throw error; }
+    catch (error) { if (ticket === gerberTicket) { tableSession = null; byId("gdiff-body").replaceChildren(); byId("gdiff-note").textContent = ""; byId("gdiff-outline").hidden = true; byId("gdiff-layer").replaceChildren(); byId("gdiff-layer").dataset.session = ""; } throw error; }
     if (ticket !== gerberTicket) return;
     fillLayerSelect(current); renderTable(current);
     const row = current.rows.find(r => r.key === state.gerberLayer);

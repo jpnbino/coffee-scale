@@ -61,11 +61,11 @@ export function renderManufacturability(rows, capabilities, measures = null) {
 
 /** What the table was measured from; says plainly what is left out. */
 export function methodNote(measures) {
-  const pours = measures?.pours, silk = measures?.silkscreen;
+  const pours = measures?.pours, silk = measures?.silkscreen, mask = measures?.mask;
   return [
     'Measured from board.json: tracks and arcs, vias, pad copper and drills, and the board outline. Clearance is KiCad DRC\'s measured minimum.',
     pours ? `Copper pours are included in the edge and hole distances, measured from the ${pours.filledPolygons} filled copper areas saved in the board file (hole edge to filled copper, for via and plated pad holes on other nets); a fill that is out of date in KiCad is measured as saved.` : 'Copper pours are not included in the edge and hole distances.',
-    'The mask strip is the gap between neighbouring pad edges of one part, before any mask expansion.',
+    mask ? `The mask strip is measured on the released mask Gerbers: the smallest edge-to-edge distance between two of the ${mask.openings} pad openings on one side, including mask expansion and openings of different parts.` : 'The mask strip is the gap between neighbouring pad edges of one part, before any mask expansion.',
     silk ? 'Silkscreen line width covers graphic lines and text strokes as set in KiCad (filled shapes are not lines); text height is KiCad\'s text size for visible silkscreen text.' : 'Silkscreen is not measured.',
   ].join(' ');
 }

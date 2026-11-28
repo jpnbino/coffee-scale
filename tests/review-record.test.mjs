@@ -69,3 +69,45 @@ test('records belong to one board', () => {
   assert.equal(recordMatches(null, 'abc'), false);
   assert.equal(storageKey('abc'), 'coffee-scale:pre-order-review:abc');
 });
+
+test('committed records: validated, summarised, newest for this board, described honestly', async () => {
+  const { summariseRecord, latestReview, describeReview } = await import('../web/review-record.mjs');
+  const sha = 'a'.repeat(64), steps = reviewSteps(check), now = new Date('2026-11-28T10:00:00Z');
+  let record = emptyRecord({ boardSha256: sha, revision: 'Rev E', reviewer: 'jp', now });
+  for (const step of steps) record = mark(record, step.id, 'ok', '', now);
+  record = mark(record, 'pinmap:Q1', 'change', 'pins 2 and 3 swapped', now);
+  const summary = summariseRecord(exportRecord(record, steps, now), 'reviews/rev-e.json');
+  assert.deepEqual(summary.summary, { steps: 4, looksRight: 3, needsChange: 1, notReviewed: 0 });
+  assert.deepEqual(summary.changes, [{ ref: 'Q1', title: 'Q1 BSS138', note: 'pins 2 and 3 swapped' }]);
+  assert.deepEqual(describeReview(summary), { state: 'todo', text: 'Pre-order review recorded 2026-11-28 by jp: 1 needs a change (Q1)' });
+  const older = { ...summary, updated: '2026-11-01T00:00:00Z', file: 'old' }, other = { ...summary, boardSha256: 'b'.repeat(64), updated: '2026-12-01' };
+  assert.equal(latestReview([older, summary, other], sha).file, 'reviews/rev-e.json');
+  assert.equal(latestReview([other], sha), null);
+  const clean = summariseRecord(exportRecord(mark(record, 'pinmap:Q1', 'ok', '', now), steps, now), 'x');
+  assert.match(describeReview(clean).text, /all 4 steps look right$/);
+  assert.throws(() => summariseRecord({ schemaVersion: 1, boardSha256: 'abc', items: [] }, 'reviews/bad.json'), /reviews\/bad.json: boardSha256/);
+  assert.throws(() => summariseRecord({ ...record }, 'reviews/raw.json'), /items must be a list/);
+});
+
+test('the order checklist uses a committed review for this board, or says there is none', async () => {
+  const { readiness } = await import('../web/readiness-model.mjs');
+  const base = { validation: 'ok', order: { agrees: true }, parts: [], assembly: { ready: true }, check: { parts: [], findings: [] } };
+  const none = readiness({ ...base, review: null }).assembled.at(-1);
+  assert.match(none.text, /no pre-order review recorded for this board file/);
+  const review = { updated: '2026-11-28T10:00:00Z', reviewer: null, summary: { steps: 2, looksRight: 2, needsChange: 0, notReviewed: 0 }, changes: [] };
+  assert.deepEqual(readiness({ ...base, review }).assembled.at(-1), { state: 'ok', text: 'Pre-order review recorded 2026-11-28: all 2 steps look right', link: ['Guided review', 'gerbers.html#review-guide'] });
+});
+
+test('build-site reads reviews/*.json and rejects malformed records', async () => {
+  const { mkdtempSync, mkdirSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os'), { join } = await import('node:path');
+  const { committedReviews } = await import('../tools/build-site.mjs');
+  const root = mkdtempSync(join(tmpdir(), 'reviews-'));
+  assert.deepEqual(committedReviews(root), []);
+  mkdirSync(join(root, 'reviews'));
+  const steps = reviewSteps(check), record = exportRecord(mark(emptyRecord({ boardSha256: 'c'.repeat(64) }), steps[0].id, 'ok'), steps);
+  writeFileSync(join(root, 'reviews', 'rev-e.json'), JSON.stringify(record));
+  assert.equal(committedReviews(root)[0].file, 'reviews/rev-e.json');
+  writeFileSync(join(root, 'reviews', 'zz.json'), '{"schemaVersion":2}');
+  assert.throws(() => committedReviews(root), /reviews\/zz.json: schemaVersion/);
+});

@@ -164,3 +164,28 @@ export function formatArea(mm2) {
   if (mm2 < 0.01) return '< 0.01 mm²';
   return `${mm2 >= 100 ? mm2.toFixed(0) : mm2 >= 10 ? mm2.toFixed(1) : mm2.toFixed(2)} mm²`;
 }
+
+/**
+ * Says plainly when the board outline moved or changed size between two
+ * revisions: a shifted origin makes every layer look changed, so the warning
+ * comes before the per-layer numbers. Uses the outline layers' drawn extents
+ * (SVG units, 1000 per mm); returns null when nothing moved or there is no
+ * outline in one of them.
+ */
+export function outlineChange(rows, { toleranceMm = 0.01 } = {}) {
+  const row = rows.find(r => r.key === '.gm1');
+  const a = row?.base?.viewBox, b = row?.head?.viewBox;
+  if (!Array.isArray(a) || !Array.isArray(b)) return null;
+  const mm = v => v / 1000, round = v => Math.round(v * 100) / 100;
+  const size = box => [round(mm(box[2])), round(mm(box[3]))];
+  const resized = Math.abs(mm(b[2] - a[2])) > toleranceMm || Math.abs(mm(b[3] - a[3])) > toleranceMm;
+  const dx = round(mm((b[0] + b[2] / 2) - (a[0] + a[2] / 2))), dy = round(mm((b[1] + b[3] / 2) - (a[1] + a[3] / 2)));
+  const moved = Math.abs(dx) > toleranceMm || Math.abs(dy) > toleranceMm;
+  if (!resized && !moved) return null;
+  const parts = [];
+  if (resized) parts.push(`the board outline changed size, ${size(a).join(' × ')} mm → ${size(b).join(' × ')} mm`);
+  if (moved) parts.push(`${resized ? 'its' : 'the board outline\'s'} centre moved ${dx} mm in X and ${dy} mm in Y`);
+  const text = parts.join(' and ').replace(/^./, c => c.toUpperCase());
+  return { resized, moved, dx, dy, from: size(a), to: size(b),
+    message: `${text}. ${moved && !resized ? 'If the board itself did not move, the drawing origin did: every layer will then show as changed.' : 'Areas near the edge will show as changed; check the enclosure and mounting holes.'}` };
+}

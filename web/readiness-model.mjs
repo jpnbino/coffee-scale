@@ -1,3 +1,4 @@
+import { describeReview } from './review-record.mjs';
 // "Can I order?": the release's own records turned into the two questions a
 // maker asks — can I order bare boards, and can I order them assembled — plus a
 // parts list grouped the way a buyer reads it. Pure, so it can be unit-tested.
@@ -38,7 +39,7 @@ export function groupBlockers(blockers) {
  * { state: 'ok' | 'todo' | 'pending', text, link? }. "ok" never means
  * approved by a supplier: only that the release's own records agree.
  */
-export function readiness({ validation, order, parts, assembly, check, manufacturability = null }) {
+export function readiness({ validation, order, parts, assembly, check, manufacturability = null, review = undefined }) {
   const factory = parts.filter(part => part.Stage === 'factory');
   const withMpn = factory.filter(part => part.MPN).length, reviewed = factory.filter(part => part.Verified).length;
   const kindOf = f => f.kind ?? (/paste/i.test(f.message) ? 'paste' : 'placement');
@@ -59,7 +60,9 @@ export function readiness({ validation, order, parts, assembly, check, manufactu
     check ? { state: placement.length ? 'todo' : 'ok', text: placement.length ? `${placement.length} placement item${placement.length > 1 ? 's' : ''} to review (${placement.map(f => f.ref).join(', ')})` : 'Placement file agrees with the board', link: ['Gerber inspection', 'gerbers.html'] }
       : { state: 'pending', text: 'Placement not checked for this revision' },
     check ? { state: paste.length ? 'todo' : 'ok', text: paste.length ? `${paste.length} solder paste item${paste.length > 1 ? 's' : ''} to review (${[...new Set(paste.map(f => f.ref))].join(', ')})` : measuredPaste ? 'Every factory-placed pad gets solder paste, 50–110 % of its copper' : 'Every factory-placed pad gets solder paste', link: ['Gerber inspection', 'gerbers.html'] } : null,
-    check ? { state: 'todo', text: `${pinParts} pin map${pinParts === 1 ? "" : "s"} to compare with datasheets`, link: ['Pin maps', 'gerbers.html'] } : null,
+    // A committed pre-order review (reviews/*.json) for this exact board file replaces the open pin-map item.
+    review ? { ...describeReview(review), link: ['Guided review', 'gerbers.html#review-guide'] }
+      : check ? { state: 'todo', text: `${pinParts} pin map${pinParts === 1 ? "" : "s"} to compare with datasheets${review === null ? '; no pre-order review recorded for this board file' : ''}`, link: ['Guided review', 'gerbers.html#review-guide'] } : null,
   ].filter(Boolean);
   const hand = parts.filter(part => part.Stage === 'manual' || part.Stage === 'wire-pad').map(part => ({ ref: part.Reference, value: part.Value, note: part.Notes }));
   const verdict = list => list.some(item => item.state === 'todo') ? 'todo' : list.some(item => item.state === 'pending') ? 'pending' : 'ok';

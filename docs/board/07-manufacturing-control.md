@@ -36,6 +36,24 @@ do not by themselves establish material qualification or process traceability.
 KiCad's project data is the design record, not a substitute for a manufacturing
 execution or supplier quality system.
 
+## Checking against makers' published limits
+
+The Board statistics page measures the board's smallest features and compares
+each with the minimum JLCPCB and PCBWay publish for standard two-layer boards
+(`fab-capabilities.json`, with the pages and the date they were read). A row is
+*below* when the board is under a maker's minimum, *tight* within 10 % of it,
+and *unpublished* when the maker gives no figure.
+
+- Tracks, vias, pads, drills and the outline come from the board file; copper
+  pours from the fills saved in it (refill zones before a release).
+- Silkscreen line width and text height are the sizes set in KiCad.
+- Solder-mask strips between pads are measured on the released mask Gerbers,
+  so they include mask expansion and strips between different parts.
+
+The comparison is with published capability, not with a maker's review of
+these files: a maker's engineering check, or their DFM tool, has the final
+word. Values below a minimum are design decisions to make in KiCad.
+
 ## A practical path to scalable manufacturing
 
 1. **Design baseline:** immutable source revision, build recipe/tool versions,
