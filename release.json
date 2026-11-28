@@ -12,7 +12,7 @@
     "pico_scale_controller.kicad_pcb", "pico_scale_controller.kicad_sch", "power_input.kicad_sch", "power_control.kicad_sch",
     "measurement.kicad_sch", "controller.kicad_sch", "user_interface.kicad_sch",
     "pico_scale_controller.kicad_pro", "pico_scale_controller.kicad_dru",
-    "Scale.kicad_sym", "fp-lib-table", "sym-lib-table", "user-placement-lock.json"
+    "Scale.kicad_sym", "fp-lib-table", "sym-lib-table"
   ],
   "inputDirectories": ["Scale.pretty", "models"],
   "manufacturing": {

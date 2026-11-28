@@ -34,7 +34,6 @@ documentation licenses; no legal license was guessed.
 | --- | --- |
 | `src/` | KiCad sources, local libraries, models, revision snapshots, and historical fabrication data |
 | `assembly/` | Assembly profile used by the release workflow |
-| `scripts/legacy/` | Historical placement, routing, revision, and packaging utilities |
 | `tools/` | Maintained release and portal build tooling |
 | `docs/` | Detailed board, manufacturing, and compatibility documentation |
 | `tests/` | Release and viewer regression checks |
