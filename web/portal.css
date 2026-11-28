@@ -149,3 +149,5 @@ table.gdiff-table button{font:inherit;font-weight:600;color:var(--green);backgro
 .rail :is(a,button,input,select,summary):focus-visible{outline-color:#e4bc97}
 .canvas-tools button:focus-visible{outline:2px solid #5fd4ff;outline-offset:1px}
 .page-guide{margin:28px 0 0;font-size:13px;color:var(--muted)}
+.gdiff-warning{margin:6px 12px;padding:6px 10px;border-left:3px solid #b45309;background:#fdf3e7;color:#5c3a0b;font-size:13px}.gdiff-warning[hidden]{display:none}
+.review-committed{margin:6px 0;padding:6px 10px;border-left:3px solid var(--line);font-size:13px}.review-committed[data-state="ok"]{border-color:var(--green)}.review-committed[data-state="todo"]{border-color:#b45309}.review-committed[hidden]{display:none}

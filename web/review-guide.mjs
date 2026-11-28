@@ -2,7 +2,7 @@
 // answers are kept in localStorage per board SHA-256 and can be downloaded as a
 // JSON record. Browser storage may be unavailable (private windows, file://), so
 // every read and write is guarded and the review still works for the visit.
-import { reviewSteps, emptyRecord, mark, progress, nextPending, exportRecord, recordMatches, storageKey } from "./review-record.mjs";
+import { reviewSteps, emptyRecord, mark, progress, nextPending, exportRecord, recordMatches, storageKey, latestReview, describeReview } from "./review-record.mjs";
 
 const byId = id => document.getElementById(id);
 
@@ -93,7 +93,14 @@ export function createReviewGuide({ focus }) {
       const stored = key ? load(key) : null;
       record = recordMatches(stored, meta.boardSha256) ? stored : emptyRecord(meta);
       byId("review-reviewer").value = record.reviewer ?? "";
+      // The newest record committed to the repository for this board file, if any.
+      const committed = describeReview(latestReview(window.releaseData?.reviews ?? [], meta.boardSha256));
+      const last = byId("review-committed");
+      last.hidden = false;
+      last.dataset.state = committed?.state ?? "none";
+      last.textContent = committed ? committed.text : "No review is committed for this board file yet. To keep one, download the record and add it to reviews/ in the repository.";
       root.hidden = !check;
+      if (check && location.hash === "#review-guide") requestAnimationFrame(() => root.scrollIntoView({ block: "start" }));
       show(-1); showProgress();
     },
     hide() { root.hidden = true; },

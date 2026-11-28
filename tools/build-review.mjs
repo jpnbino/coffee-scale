@@ -73,7 +73,7 @@ export function buildReview({ root, output, config, buildId, kicad }) {
     const pick = (dir, pattern) => filesIn(dir).filter(file => pattern.test(file));
     const pasteArgs = stencil.length ? [`--paste=${pick(stencil[0], /\.g[tb]p$/i).join(',')}`, `--copper=${pick(gerbers, /\.g[tb]l$/i).join(',')}`] : [];
     runNode(join(tools, 'fab-check.mjs'), [nativePcb, nativeSch, `${folder}/board.json`, `${folder}/fab-check.json`, ...placement, ...pasteArgs], `Fab check failed: ${id}`);
-    runNode(join(tools, 'board-measures.mjs'), [nativePcb, `${folder}/board-measures.json`], `Board measures failed: ${id}`);
+    runNode(join(tools, 'board-measures.mjs'), [nativePcb, `${folder}/board-measures.json`, `--mask=${pick(gerbers, /\.g[tb]s$/i).join(',')}`], `Board measures failed: ${id}`);
     zipDirectory(`${folder}/gerbers`, `${folder}/fabrication.zip`);
     if (id !== 'current') {
       zipDirectory(project, `${folder}/source.zip`);

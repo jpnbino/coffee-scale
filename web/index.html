@@ -83,6 +83,7 @@
           <label class="stack-row" id="show-common-row"><input type="checkbox" id="show-common" checked><span>Fade in unchanged copper</span></label>
           <p class="change-legend" id="design-legend"><span class="add">● added</span><span class="del">◌ removed</span><span class="mov">→ moved or changed</span></p>
           <p class="change-legend gdiff-legend" id="gdiff-legend" hidden><span class="add" id="gdiff-added-label">■ added</span><span class="del" id="gdiff-removed-label">■ removed</span><span class="same">■ in both</span><span class="mov">▭ changed region</span></p>
+          <p class="gdiff-warning" id="gdiff-outline" role="status" hidden></p>
           <p class="stack-heading" id="change-count">Changes</p><ul id="change-list" class="change-list"></ul></div></div>
         <div class="gerber-stage"><svg id="comparison-overlay" class="review-canvas compare-canvas" role="img" aria-label="Routing and component change overlay"></svg>
           <div id="comparison-pair" class="comparison-pair" hidden><figure><figcaption id="base-caption">Base</figcaption><svg id="comparison-base" class="review-canvas compare-canvas" role="img" aria-label="Earlier revision routing"></svg></figure><figure><figcaption id="head-caption">Compare</figcaption><svg id="comparison-head" class="review-canvas compare-canvas" role="img" aria-label="Selected revision routing"></svg></figure></div>
@@ -105,7 +106,8 @@
       <div id="review-guide" class="fab-card review-guide" hidden>
         <div class="review-head"><h3>Guided review</h3><p id="review-progress" class="muted" aria-live="polite"></p>
           <div class="review-actions"><button type="button" id="review-start" class="review-button">Start review</button><input id="review-reviewer" class="review-reviewer" type="text" placeholder="Your name (optional)" aria-label="Reviewer name for the record" autocomplete="name"><button type="button" id="review-download" class="review-button secondary" disabled>Download record</button><button type="button" id="review-clear" class="link-button" disabled>Start over</button></div></div>
-        <p class="muted">Steps through the findings below and every pin map, zooming to each part. Your answers stay in this browser for this board; download the record to keep it or attach it to an issue. It records a person's review, not a test or a supplier approval.</p>
+        <p id="review-committed" class="review-committed" hidden></p>
+        <p class="muted">Steps through the findings below and every pin map, zooming to each part. Your answers stay in this browser for this board; download the record to keep it, attach it to an issue, or commit it under <code>reviews/</code> so the portal shows it. It records a person's review, not a test or a supplier approval.</p>
         <div id="review-step" class="review-step" hidden>
           <p class="review-count" id="review-count"></p><h4 id="review-title"></h4><p id="review-prompt"></p>
           <label class="review-note">Note (optional)<textarea id="review-note" rows="2" placeholder="What needs changing, or what you checked against"></textarea></label>

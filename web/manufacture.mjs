@@ -5,6 +5,7 @@ import { json } from './review-data.mjs';
 import { orderChecks } from './stackup-model.mjs';
 import { groupBom, groupBlockers, readiness } from './readiness-model.mjs';
 import { measure, compare } from './manufacturability.mjs';
+import { latestReview } from './review-record.mjs';
 
 const el = (tag, text, props = {}) => Object.assign(document.createElement(tag), props, text === undefined ? {} : { textContent: text });
 const STATE = { ok: ['✓', 'Agrees'], todo: ['!', 'To do'], pending: ['–', 'Not checked'] };
@@ -40,7 +41,7 @@ if (version.id !== 'current') {
   const statistics = version.statistics ? await json(`review/${version.statistics}`).catch(() => null) : null;
   const measures = version.boardMeasures ? await json(`review/${version.boardMeasures}`).catch(() => null) : null;
   const manufacturability = board && data.fabCapabilities ? compare(measure(board, statistics, measures), data.fabCapabilities) : null;
-  const result = readiness({ validation: version.validation, order, parts: data.parts, assembly: data.assembly, check, manufacturability });
+  const result = readiness({ validation: version.validation, order, parts: data.parts, assembly: data.assembly, check, manufacturability, review: version.boardSha256 ? latestReview(data.reviews ?? [], version.boardSha256) : undefined });
   const cards = el('div', undefined, { className: 'readiness-grid' });
   cards.append(
     checklist('Bare boards', 'Ordering the PCB alone and fitting the parts yourself.', result.bare, result.bareState),

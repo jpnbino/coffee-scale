@@ -44,8 +44,10 @@ number of changed regions for every layer, and the list beside the board
 zooms to each region, largest first. A layer that only one revision has, such
 as the current build's paste, is named instead of compared. Areas come from
 rasterising both layers at a stated resolution (normally 20 px/mm), so they are
-estimates, and features finer than one pixel may not show. This compares
-drawn geometry only, not Gerber attributes, and does not approve a file set.
+estimates, and features finer than one pixel may not show. If the board
+outline changed size or moved, a note above the table says so first: a moved
+drawing origin makes every layer look changed. This compares drawn geometry
+only, not Gerber attributes, and does not approve a file set.
 
 ## Manufacturing layers
 
@@ -107,8 +109,12 @@ checks on top of the manufacturing layers.
   map, smallest parts first, zooming to each part. Mark each step *Looks right*
   or *Needs a change* with a note. Answers stay in your browser for this board
   (keyed by the board file's SHA-256), and *Download record* saves them as a
-  JSON file to keep or attach to an issue. The record is a person's review of
-  the order files, not a test result, DRC run or supplier approval.
+  JSON file to keep or attach to an issue. Commit the file under `reviews/` in
+  the repository and the portal shows it: the Gerber page and the order
+  checklist on Build & manufacture name the newest record for this exact board
+  file, who made it and what needs a change. A record for an older board file
+  is not shown against a new one. The record is a person's review of the order
+  files, not a test result, DRC run or supplier approval.
 - **Pin maps.** Every part whose symbol names its pins is listed with each pad,
   pin name and net, smallest parts first. Compare each row with the
   manufacturer's datasheet, especially transistors, diodes and regulators.

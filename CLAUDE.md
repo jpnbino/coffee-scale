@@ -20,6 +20,8 @@ or supplier-approved. Keep that distinction in everything you write.
 - `docs/maintainer/` — notes for maintainers (viewer internals); not in the portal.
 - `tools/` — Node.js release and portal tooling; `tools/lib/` holds shared
   helpers. `web/` — portal templates, viewer code, checksum-locked vendor assets.
+- `reviews/` — committed pre-order review records (JSON downloaded from the
+  Gerber page's guided review); a person's review, not a test result.
 - `tests/` — `node:test` suites. `scripts/legacy/` — archived Python utilities.
 - `build/`, `work/`, `tmp/`, `outputs/` — generated or scratch; ignored, never commit.
 
