@@ -2,7 +2,7 @@ import { json } from "./review-data.mjs";
 import { svgNode,attachViewport } from "./review-draw.mjs";
 import { dimensions,drawRuler } from "./ruler.mjs";
 import { selectedPromise,artifactUrl } from './revision.mjs';
-import { stackRows,drawOrder,coreLabel } from "./layer-stack.mjs";
+import { stackRows,drawOrder } from "./layer-stack.mjs";
 import { createFabOverlay } from "./fab-overlay.mjs";
 import { createReviewGuide } from "./review-guide.mjs";
 const byId=id=>document.getElementById(id),svg=byId("gerber-canvas");
@@ -71,14 +71,12 @@ async function render(version){
     mirrorView=mirror;byId("gerber-mirror").onchange=()=>{mirror();showSide();pressPreset(null);updateSide();};layerControls=[];
     for(const button of presetButtons)button.disabled=true;pressPreset(null);
     const stack=byId("gerber-layers"),drawings=new Map();
-    const stackup=await fetch(artifactUrl(version,"stackup"),{cache:"no-cache"}).then(r=>r.ok?r.json():null).catch(()=>null);if(ticket!==sequence)return;
     // Paint layers in physical order, nearest the viewer last; the check overlay stays on top.
     orderLayers=()=>{const fromBottom=byId("gerber-mirror").checked;for(const layer of drawOrder(layers.filter(l=>drawings.has(l)),fromBottom))group.append(drawings.get(layer));const overlay=group.querySelector('[data-layer="fab-check"]');if(overlay)group.append(overlay);const view=byId("stack-view");if(view)view.textContent=fromBottom?"Viewed from the bottom":"Viewed from the top";};
     const showOnly=target=>{applyingPreset=true;try{for(const control of layerControls){if(control.input.disabled)continue;const on=control.layer===target||control.kind===".gm1";if(control.input.checked!==on){control.input.checked=on;control.input.dispatchEvent(new Event("change"));}}}finally{applyingPreset=false;}pressPreset(null);updateSide();};
     const view=document.createElement("p");view.id="stack-view";view.className="stack-view";stack.append(view);
     for(const row of stackRows(layers)){
       if(row.type==="heading"){const h=document.createElement("p");h.className="stack-heading";h.textContent=row.label;stack.append(h);continue;}
-      if(row.type==="core"){const c=document.createElement("p");c.className="stack-core";c.textContent=coreLabel(stackup);stack.append(c);continue;}
       const layer=row.layer,item=document.createElement("div"),label=document.createElement("label"),input=document.createElement("input"),swatch=document.createElement("span"),name=document.createElement("span");
       item.className="stack-row";item.title=layer.available?`${layer.label} · ${layer.name}`:`${layer.name}: ${layer.error}`;
       input.type="checkbox";input.disabled=!layer.available;input.checked=layer.available&&[".gtl",".gm1",".drl"].includes(layer.kind);

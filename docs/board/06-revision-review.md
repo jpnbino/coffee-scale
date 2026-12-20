@@ -63,8 +63,9 @@ only, not Gerber attributes, and does not approve a file set.
 The Gerber viewer renders the actual exported Gerber and Excellon files. Every
 layer retains its source checksum. Layer offsets are normalized to a shared
 absolute coordinate frame rather than independently fitting each image.
-Layers are listed as a stack, from top silkscreen down through the core to
-bottom silkscreen, then drills and outline, each with its drawing colour. They
+Layers are listed as a stack, from top silkscreen down to bottom silkscreen,
+then drills and outline, each with its drawing colour. The dielectric is not
+a fabrication file, so it is not listed; the Layer stackup page has it. They
 are drawn in that physical order, reversed when you view the board from the
 bottom, so the side facing you is always on top. You can toggle a layer, show
 only one (its *Only* button, or Option/Alt-click), adjust its opacity, and fold

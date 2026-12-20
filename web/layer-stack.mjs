@@ -16,13 +16,13 @@ export const STACK = [
 const position = kind => STACK.findIndex(entry => entry.kind === kind);
 
 /**
- * Rows for the panel: a heading per side, the core between the copper layers,
- * then drills, the outline and anything unrecognised.
+ * Rows for the panel: a heading per side, then drills, the outline and
+ * anything unrecognised. The dielectric is not listed: it is not a fabrication
+ * file, and its thickness is on the Layer stackup page with the board total.
  */
 export function stackRows(layers) {
   const rows = [];
   for (const side of ["top", "bottom"]) {
-    if (side === "bottom") rows.push({ type: "core" });
     rows.push({ type: "heading", label: side === "top" ? "Top side" : "Bottom side" });
     for (const entry of STACK.filter(e => e.side === side)) {
       for (const layer of layers.filter(l => l.kind === entry.kind)) rows.push({ type: "layer", layer, name: entry.name });
@@ -50,13 +50,4 @@ export function drawOrder(layers, fromBottom = false) {
     return fromBottom ? index : STACK.length - 1 - index;
   };
   return [...layers].sort((a, b) => depth(a) - depth(b));
-}
-
-/** "Core · FR4 · 1.51 mm" from the release's stackup export, when there is one. */
-export function coreLabel(stackup) {
-  const cores = (stackup?.layers ?? []).filter(layer => /core|prepreg|dielectric/i.test(`${layer.type} ${layer.name}`));
-  if (!cores.length) return "Core";
-  const thickness = cores.reduce((sum, layer) => sum + (layer.thicknessMm ?? 0), 0);
-  const materials = [...new Set(cores.map(layer => layer.material).filter(Boolean))].join(", ");
-  return ["Core", materials, thickness ? `${Number(thickness.toFixed(3))} mm` : ""].filter(Boolean).join(" · ");
 }
