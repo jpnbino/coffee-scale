@@ -77,3 +77,19 @@ function manufacturabilityItem(rows) {
   const text = below.map(({ fab, rows: r }) => r.length ? `${name(fab)}: ${r.length} below (${r.map(x => x.label.toLowerCase()).join(', ')})` : `${name(fab)}: all clear`).join(' · ');
   return { state: below.some(b => b.rows.length) ? 'todo' : 'ok', text: `Published limits: ${text}`, link: ['Board statistics', 'statistics.html'] };
 }
+
+/**
+ * The Overview's one-line answer, phrased from the same checklists:
+ * "Bare boards: 1 to do · Assembled boards: 4 to do". null (no order records
+ * for this revision) is "pending".
+ */
+export function orderSummary(result) {
+  if (!result) return { state: 'pending', text: 'Order readiness is checked for the current build only' };
+  const part = (label, items, state) => {
+    const open = items.filter(item => item.state === 'todo').length;
+    return `${label}: ${state === 'ok' ? 'files agree' : state === 'pending' ? 'partly checked' : open ? `${open} to do` : 'not ready'}`;
+  };
+  const states = [result.bareState, result.assembledState];
+  const state = states.includes('todo') ? 'todo' : states.includes('pending') ? 'pending' : 'ok';
+  return { state, text: `${part('Bare boards', result.bare, result.bareState)} · ${part('Assembled boards', result.assembled, result.assembledState)}` };
+}

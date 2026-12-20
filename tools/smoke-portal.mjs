@@ -246,7 +246,14 @@ async function viewerNet(page) {
   return `viewer open; ${await page.evaluate(text('#dv-status'))}`;
 }
 
+async function overviewOrder(page) {
+  // The Overview line and the Build & manufacture checklist share one computation.
+  const line = await page.waitFor(`(t => /^Bare boards: .+ · Assembled boards: .+/.test(t) && t)(${text('#status-order .status-text')})`, 20000, 'the Overview order line to show both verdicts');
+  return `"${line}"`;
+}
+
 export const FUNCTIONAL_CHECKS = [
+  ['overview: order line matches the checklists', 'index.html', overviewOrder],
   ['gerbers: layers and fabrication summary', 'gerbers.html', gerberRender],
   ['gerbers: bottom preset mirrors the view', 'gerbers.html', gerberBottomPreset],
   ['gerbers: ?part=J4 selects J4', 'gerbers.html?part=J4', gerberPart],

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { groupBom, groupBlockers, readiness } from '../web/readiness-model.mjs';
+import { groupBom, groupBlockers, readiness, orderSummary } from '../web/readiness-model.mjs';
 
 const part = (Reference, Value, Footprint, Stage = 'factory', extra = {}) => ({ Reference, Value, Footprint, Stage, Side: 'top', MPN: '', Manufacturer: '', Supplier: '', SupplierPart: '', Verified: false, Notes: '', ...extra });
 const parts = [part('C10', '100n', 'Capacitor_SMD:C_0603'), part('C2', '100n', 'Capacitor_SMD:C_0603'), part('C1', '10u', 'Capacitor_SMD:C_0603'),
@@ -34,4 +34,14 @@ test('Readiness separates bare and assembled orders and never claims more than t
   assert.deepEqual(result.hand.map(h => h.ref), ['J2']);
   const bad = readiness({ validation: 'x', order: { agrees: false }, parts, assembly: { ready: false }, check });
   assert.equal(bad.bareState, 'todo');
+});
+
+test('The Overview line uses the same verdicts as the checklists', () => {
+  const item = state => ({ state, text: state });
+  assert.deepEqual(orderSummary({ bare: [item('ok'), item('todo')], assembled: [item('todo'), item('todo'), item('ok')], bareState: 'todo', assembledState: 'todo' }),
+    { state: 'todo', text: 'Bare boards: 1 to do · Assembled boards: 2 to do' });
+  assert.deepEqual(orderSummary({ bare: [item('ok')], assembled: [item('ok')], bareState: 'ok', assembledState: 'todo' }),
+    { state: 'todo', text: 'Bare boards: files agree · Assembled boards: not ready' });
+  assert.deepEqual(orderSummary({ bare: [item('ok')], assembled: [item('ok')], bareState: 'ok', assembledState: 'ok' }).state, 'ok');
+  assert.equal(orderSummary(null).state, 'pending');
 });
