@@ -33,10 +33,9 @@
         <div class="status-card"><h2>Where it stands</h2><p class="muted">Rev A is a routed, electrically checked prototype. It has not been built or bench-tested.</p>
           <ul class="readiness-list status-list">
             <li class="state-ok"><span class="readiness-mark">✓</span><span id="status-validation">Schematic and PCB pass ERC, DRC and parity checks</span></li>
-            <li class="state-ok"><span class="readiness-mark">✓</span><span>Manufacturing files and order settings agree with the design</span><a href="manufacture.html">Can I order?</a></li>
+            <li class="state-pending" id="status-order"><span class="readiness-mark">–</span><span class="status-text">Checking what is ready to order…</span><a href="manufacture.html#can-i-order">Can I order?</a></li>
             <li class="state-todo"><span class="readiness-mark">!</span><span>Not yet built or bench-tested</span><a href="doc-04-assembly-testing.html">Bring-up plan</a></li>
             <li class="state-todo"><span class="readiness-mark">!</span><span>Firmware runs on the breadboard prototype; not yet ported to Rev A</span><a href="https://github.com/jpnbino/coffee-scale-firmware">Firmware</a></li>
-            <li class="state-todo"><span class="readiness-mark">!</span><span>Assembly parts not chosen or reviewed</span><a href="manufacture.html">Parts list</a></li>
             <li class="state-todo"><span class="readiness-mark">!</span><span>Battery chemistry, ratings, polarity and thermal limits unverified</span></li>
             <li class="state-todo"><span class="readiness-mark">!</span><span>Enclosure, display and load-cell fit provisional</span><a href="mechanical.html">Mechanics</a></li>
           </ul></div>
@@ -116,7 +115,7 @@
       </div>
       <div id="fab-panels" class="fab-panels" hidden>
         <div class="fab-card" id="fab-selection" aria-live="polite"></div>
-        <div class="fab-card"><h3>Before you order</h3><p id="fab-summary" class="muted"></p><ul id="fab-findings" class="fab-findings"></ul>
+        <div class="fab-card"><h3>Placement, paste and pin checks</h3><p id="fab-summary" class="muted"></p><ul id="fab-findings" class="fab-findings"></ul>
           <p class="muted">These checks compare the design, the placement file and each pad's paste opening. They don't replace DRC, the assembler's preview or a datasheet check.</p></div>
       </div>
       <details class="fab-pinmap"><summary>Pin maps to compare with datasheets · <span id="fab-pinmap-count"></span></summary><p class="muted">Every part whose symbol names its pins. A footprint whose pad numbering does not match the real part (SOT-23 transistors, diodes, regulators) is a classic cause of a board spin: check each row against the manufacturer's datasheet.</p><div id="fab-pinmap-list" class="table-scroll"></div></details>
@@ -160,6 +159,7 @@
     </section>
     <section id="parts" class="searchable">
       <p class="eyebrow">03 / ASSEMBLY</p><h2>Know every part.</h2>
+      <h2 id="can-i-order">Can I order?</h2>
       <div id="order-readiness" class="readiness" aria-live="polite"><p class="muted">Checking what is ready to order…</p></div>
       <h2 class="parts-heading">Parts list</h2><p id="assembly-status" class="muted"></p>
       <label for="parts-search">Filter by reference, value, footprint, stage or part number</label><input id="parts-search" type="search" placeholder="U5, 100n, manual…">
