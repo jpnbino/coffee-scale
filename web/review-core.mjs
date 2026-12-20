@@ -57,9 +57,29 @@ export function diffVias(base,head) {
   return {added,removed,modified};
 }
 const arcKey=a=>stable([a.layer,a.net,a.width,...[a.start,a.end].map(stable).sort(),a.mid]);
-export function compareBoards(base,head) {
+/** Nets renamed between revisions (for example by moving them into a hierarchical sheet), found from pads present in both revisions. Base net X, which no longer exists in head, is a rename of head net Y when every shared pad on Y was on X; if X's pads went to several such nets (some pads really were reconnected), Y is the one that received most of them. Returns [[X,Y],...]. */
+export function netRenames(baseComponents,headComponents) {
+  const padNets=components=>{const map=new Map();for(const c of components)for(const p of c.pads??[])if(p.net)map.set(`${c.ref}\u0000${p.number}`,p.net);return map;};
+  const before=padNets(baseComponents),after=padNets(headComponents),headNets=new Set(after.values()),forward=new Map(),sources=new Map();
+  for(const [pad,from] of before){if(!after.has(pad))continue;const to=after.get(pad);if(!forward.has(from))forward.set(from,new Map());forward.get(from).set(to,(forward.get(from).get(to)??0)+1);if(!sources.has(to))sources.set(to,new Set());sources.get(to).add(from);}
+  const renames=[];
+  for(const [from,targets] of forward){
+    if(headNets.has(from))continue;
+    const ranked=[...targets].filter(([to])=>to!==from&&sources.get(to).size===1).sort((x,y)=>y[1]-x[1]);
+    if(ranked.length&&!(ranked[1]&&ranked[1][1]===ranked[0][1]))renames.push([from,ranked[0][0]]);
+  }
+  return renames.sort(([x],[y])=>x<y?-1:x>y?1:0);
+}
+function renameBase(board,renames) {
+  if(!renames.length)return board;
+  const map=new Map(renames),net=item=>map.has(item.net)?{...item,net:map.get(item.net)}:item;
+  const signature=entries=>entries.map(entry=>{const fields=JSON.parse(entry),last=fields.length-1;if(map.has(fields[last]))fields[last]=map.get(fields[last]);return JSON.stringify(fields);}).sort();
+  return {...board,components:board.components.map(c=>({...c,pads:c.pads?.map(net),padSignature:c.padSignature&&signature(c.padSignature)})),segments:board.segments.map(net),vias:board.vias.map(net),arcs:board.arcs.map(net)};
+}
+export function compareBoards(original,head) {
+  const renames=netRenames(original.components,head.components),base=renameBase(original,renames);
   const oldArcs=new Map(base.arcs.map(a=>[arcKey(a),a])),newArcs=new Map(head.arcs.map(a=>[arcKey(a),a]));
-  return {hardwareSourceUnchanged:base.boardSha256===head.boardSha256,components:diffComponents(base.components,head.components),tracks:diffSegments(base.segments,head.segments),vias:diffVias(base.vias,head.vias),arcs:{removed:[...oldArcs].filter(([k])=>!newArcs.has(k)).map(([,a])=>a),added:[...newArcs].filter(([k])=>!oldArcs.has(k)).map(([,a])=>a)}};
+  return {hardwareSourceUnchanged:base.boardSha256===head.boardSha256,netRenames:renames,components:diffComponents(base.components,head.components),tracks:diffSegments(base.segments,head.segments),vias:diffVias(base.vias,head.vias),arcs:{removed:[...oldArcs].filter(([k])=>!newArcs.has(k)).map(([,a])=>a),added:[...newArcs].filter(([k])=>!oldArcs.has(k)).map(([,a])=>a)}};
 }
 export function arcPath(a) {
   const [x1,y1]=a.start,[x2,y2]=a.mid,[x3,y3]=a.end;

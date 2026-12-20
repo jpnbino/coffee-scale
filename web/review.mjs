@@ -60,7 +60,7 @@ function renderChangeList(kind) {
   if (kind === "all" || kind === "components") groups.push(["Parts", [
     ...diff.components.modified.map(item => [`${item.after.ref}`, item.changes.map(c => c === "padSignature" ? "pads or connections" : c).join(", "), item]),
     ...diff.components.added.map(item => [item.ref, "added", item]), ...diff.components.removed.map(item => [item.ref, "removed", item])]]);
-  if (kind === "all" || kind === "vias") groups.push(["Vias", ["added", "removed", "modified"].flatMap(name => diff.vias[name].map(item => [`Via ${(item.after ?? item).net?.replace(/^\//, "") || ""}`, `${name} at ${(item.after ?? item).at.map(v => +v.toFixed(2)).join(", ")} mm`, item]))]);
+  if (kind === "all" || kind === "vias") groups.push(["Vias", ["added", "removed", "modified"].flatMap(name => diff.vias[name].map(item => [`Via ${(item.after ?? item).net?.replace(/^\//, "") || ""}`, `${name === "modified" ? "changed" : name} at ${(item.after ?? item).at.map(v => +v.toFixed(2)).join(", ")} mm`, item]))]);
   if (kind === "all" || kind === "tracks") groups.push(["Tracks", ["added", "removed"].flatMap(name => [...diff.tracks[name], ...diff.arcs[name]].map(item => [String(item.net ?? "").replace(/^\//, "") || "unnamed", `${name} · ${item.layer === "B.Cu" ? "bottom" : "top"}`, item]))]);
   const list = byId("change-list"); list.replaceChildren();
   let total = 0;
@@ -84,7 +84,8 @@ function summary(selected) {
   else tile("PCB", "Changed", `${selected[0].boardSha256.slice(0, 8)} → ${selected[1].boardSha256.slice(0, 8)}`);
   tile("Parts", `${diff.components.modified.length} changed`, `${diff.components.added.length} added, ${diff.components.removed.length} removed`);
   tile("Copper", `+${diff.tracks.added.length + diff.arcs.added.length} / −${diff.tracks.removed.length + diff.arcs.removed.length}`, "straight and arc track pieces");
-  tile("Vias", `${pair[0].board.vias.length} → ${pair[1].board.vias.length}`, `${diff.vias.added.length} added, ${diff.vias.removed.length} removed, ${diff.vias.modified.length} moved`);
+  tile("Vias", `${pair[0].board.vias.length} → ${pair[1].board.vias.length}`, `${diff.vias.added.length} added, ${diff.vias.removed.length} removed, ${diff.vias.modified.length} changed`);
+  if (diff.netRenames.length) { tile("Nets", `${diff.netRenames.length} renamed`, "same connections, new name; not counted as changes"); root.lastElementChild.title = diff.netRenames.map(([from, to]) => `${from.replace(/^\//, "")} → ${to.replace(/^\//, "")}`).join("\n"); }
   tile("Schematic", selected[0].schematicSha256 === selected[1].schematicSha256 ? "Unchanged" : "Changed", "by source hash");
 }
 // Gerber difference: one session per revision pair (layer list, shared frame,
@@ -217,7 +218,9 @@ try {
   byId("head-label").textContent = selected.label;
   for (const version of catalog.versions) if (version.id !== selected.id) { const option = text("option", version.label); option.value = version.id; byId("base-version").append(option); }
   if (!byId("base-version").options.length) throw new Error("there is no other revision to compare with");
-  byId("base-version").value = catalog.versions.some(v => v.id === base && v.id !== selected.id) ? base : byId("base-version").options[0].value;
+  // Default to the revision just before the selected one: the smallest, most useful comparison.
+  const index = catalog.versions.findIndex(v => v.id === selected.id), previous = index > 0 ? catalog.versions[index - 1].id : byId("base-version").options[0].value;
+  byId("base-version").value = catalog.versions.some(v => v.id === base && v.id !== selected.id) ? base : previous;
   byId("base-version").addEventListener("change", () => { const url = new URL(location.href); url.searchParams.set('base', byId('base-version').value); history.replaceState(null, '', url); compare(catalog); });
   await compare(catalog);
 } catch (error) { byId("comparison-summary").replaceChildren(text("p", `The comparison is unavailable: ${error.message}. Run "node preview.mjs" to serve the generated site.`)); }
