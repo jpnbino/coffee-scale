@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseSexpr } from "../tools/kicad-sexpr.mjs";
 import { boardData } from "../tools/board-data.mjs";
-import { diffSegments,diffComponents,diffVias,compareBoards } from "../web/review-core.mjs";
+import { diffSegments,diffComponents,diffVias,compareBoards,netRenames } from "../web/review-core.mjs";
 import { renderGerber } from "../tools/render-gerbers.mjs";
 const segment=(start,end,extra={})=>({start,end,width:.2,layer:"F.Cu",net:"/GND",...extra});
 test("quoted parentheses, escaped quotes and scientific notation parse",()=>{assert.deepEqual(parseSexpr('(root (name "a (b) \\"c\\"") (at 1e-6 -2))'.replaceAll('\\\\','\\')),['root',['name','a (b) "c"'],['at','1e-6','-2']]);});
@@ -33,3 +33,20 @@ test("archived iteration E drill renders retain plated round holes and all NPTH 
     assert.equal(result.warnings.length,0);
   }
 });
+test("net renames are recognised from pads; reconnected pads still count",()=>{
+  const part=(ref,nets)=>({id:ref,ref,x:0,y:0,rotation:0,pads:nets.map((net,i)=>({number:String(i+1),net})),padSignature:nets.map((net,i)=>JSON.stringify([String(i+1),net])).sort()});
+  const base={components:[part('R1',['/A','/V']),part('R2',['/A','/V']),part('U1',['/V','GND'])],segments:[{start:[0,0],end:[1,0],width:.2,layer:'F.Cu',net:'/A'}],vias:[{at:[1,0],diameter:.6,drill:.3,layers:['F.Cu','B.Cu'],type:'through',net:'/A'}],arcs:[]};
+  const head={components:[part('R1',['/S/A','V']),part('R2',['/S/A','V']),part('U1',['/S/AV','GND'])],segments:[{start:[0,0],end:[1,0],width:.2,layer:'F.Cu',net:'/S/A'}],vias:[{...base.vias[0],net:'/S/A'}],arcs:[]};
+  assert.deepEqual(netRenames(base.components,head.components),[['/A','/S/A'],['/V','V']]);
+  const d=compareBoards(base,head);
+  assert.deepEqual(d.components.modified.map(m=>m.after.ref),['U1']);
+  assert.equal(d.tracks.added.length+d.tracks.removed.length+d.vias.modified.length,0);
+  assert.deepEqual(netRenames(head.components,head.components),[]);
+});
+test("design iteration E to Rev A: only the real changes remain",()=>{const e=boardData(readFileSync('src/revision-revE/pico_scale_controller.kicad_pcb','utf8')),a=boardData(readFileSync('src/pico_scale_controller.kicad_pcb','utf8'));const d=compareBoards(e,a);
+  assert.ok(d.netRenames.some(([from,to])=>from==='/CELL_A_P'&&to==='/Measurement/CELL_A_P'));
+  assert.ok(d.netRenames.some(([from,to])=>from==='/3V3'&&to==='3V3'));
+  assert.deepEqual(d.components.added.map(c=>c.ref).sort(),['C21','C22','C23','JP1','U6']);
+  assert.deepEqual(d.components.modified.map(m=>m.after.ref).sort(),['C4','C5','J6','U5']);
+  assert.equal(d.vias.modified.length,0);
+  assert.ok(d.tracks.added.length<50);});

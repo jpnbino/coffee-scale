@@ -31,6 +31,15 @@ and split/merge operations do not create false copper differences. Width, net
 or layer changes remain meaningful. Arc reversal is normalized, but equivalent
 arc resegmentation is not. Via changes include drill, diameter, layer span and net.
 
+Renamed nets are not changes. Moving a net into a hierarchical sheet renames
+it (`/CELL_A_P` becomes `/Measurement/CELL_A_P`) without changing what it
+connects. The comparison finds these renames from the pads present in both
+revisions and lists them on the *Nets* tile (hover it for the list) instead of
+reporting every pad, track and via on those nets. A net counts as renamed when
+the pads of the new net all came from the old one; pads that really moved to a
+different net still appear as changes. The earlier revision offered by default
+is the one just before the selected revision.
+
 The first comparison omits filled copper zones, artwork, design rules and
 semantic schematic changes. A source change without visible differences may
 belong to one of those omitted areas. Pad shapes in routing review are simplified;
