@@ -30,6 +30,24 @@ The [Layer stackup page](https://jpnbino.github.io/coffee-scale/stackup.html) tu
 - **Impedance**: impedance control is off in the stackup, and no net needs it,
   so the dielectric entries do not affect this design.
 
+### Planned: flex and rigid-flex boards
+
+The stackup page is meant to support flex and rigid-flex designs later, not
+only this two-layer rigid board. It is deliberately left as it is until a real
+flex design exists to build it against; nothing here describes a flex board.
+
+What that work will need:
+
+- **More than one stackup per board:** rigid areas, flex areas and stiffeners
+  each have their own layers. The page's model (`web/stackup-model.mjs`)
+  describes one stackup today and would become a list of regions.
+- **A source for the regions:** a KiCad board records one stackup. Where the
+  flex regions, coverlay and stiffeners are recorded (a KiCad feature or a
+  project convention such as user layers) is an open question, to be settled
+  with the first flex design.
+- **Flex-specific checks:** bend areas, coverlay openings and stiffener
+  placement, compared with the chosen maker's published flex rules.
+
 This pipeline uses KiCad's Gerber/job, Excellon, IPC-2581, BOM, placement,
 STEP, GLB, SVG and PDF exports. Gerbers describe manufactured artwork; they
 do not by themselves establish material qualification or process traceability.

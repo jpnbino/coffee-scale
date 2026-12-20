@@ -48,12 +48,10 @@ export function buildSite({ root, output, config, buildId, assembly }) {
     const html = portalDocLinks(markdownToHtml(readFileSync(join(docs, file), 'utf8')));
     return `<article class="doc-article" id="doc-${htmlEncode(parse(file).name)}">${html}</article>`;
   });
-  const svg = readdirSync(`${site}/schematic`).filter(file => file.endsWith('.svg')).sort();
-  if (!svg.length) throw new Error('Schematic SVG export is missing.');
   const statistics = readJson(`${output}/reports/board-statistics.json`);
   const replacements = {
     TITLE: htmlEncode(config.project.name), REVISION: htmlEncode(config.project.revision), BUILD_ID: htmlEncode(buildId),
-    SCHEMATIC_SVG: `schematic/${svg[0]}`, DOCUMENTATION: documentation.join('\n'),
+    DOCUMENTATION: documentation.join('\n'),
     WIDTH: config.manufacturing.widthMm, HEIGHT: config.manufacturing.heightMm, FOOTPRINTS: statistics.components.total.total,
   };
   let template = readFileSync(`${web}/index.html`, 'utf8');

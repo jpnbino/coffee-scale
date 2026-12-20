@@ -48,8 +48,7 @@ export function buildReview({ root, output, config, buildId, kicad }) {
         run(['pcb', 'export', 'svg', '--layers', `${face}.Cu,${face}.SilkS,Edge.Cuts`, '--mode-single', '--fit-page-to-board', '--exclude-drawing-sheet', '--output', `${folder}/pcb-${side}.svg`, nativePcb]);
       }
       run(['sch', 'export', 'pdf', '--output', `${folder}/schematic.pdf`, nativeSch]);
-      ensureDir(`${folder}/schematic`); ensureDir(`${folder}/mechanical`);
-      run(['sch', 'export', 'svg', '--output', `${folder}/schematic`, nativeSch]);
+      ensureDir(`${folder}/mechanical`);
       run(['pcb', 'render', '--side', 'top', '--width', '1600', '--height', '1000', '--quality', 'basic', '--background', 'opaque', '--use-board-stackup-colors', '--output', `${folder}/top.png`, nativePcb]);
       run(['pcb', 'export', 'glb', '--force', '--subst-models', '--include-silkscreen', '--include-soldermask', '--output', `${folder}/board.glb`, nativePcb]);
       for (const kind of ['populated', 'bare-board']) {
@@ -82,11 +81,8 @@ export function buildReview({ root, output, config, buildId, kicad }) {
       zipDirectory(`${folder}/mechanical`, `${folder}/mechanical.zip`);
     }
     const assetBase = id === 'current' ? '' : `review/${id}/`;
-    const svgFolder = id === 'current' ? `${output}/site/schematic` : `${folder}/schematic`;
-    const schematicSvg = readdirSync(svgFolder).filter(file => file.endsWith('.svg')).sort()[0];
-    if (!schematicSvg) throw new Error(`Schematic SVG export is missing: ${id}`);
     const artifacts = {
-      pcbTop: `${assetBase}pcb-top.svg`, pcbBottom: `${assetBase}pcb-bottom.svg`, schematicSvg: `${assetBase}schematic/${schematicSvg}`,
+      pcbTop: `${assetBase}pcb-top.svg`, pcbBottom: `${assetBase}pcb-bottom.svg`,
       schematicPdf: `${assetBase}schematic.pdf`, model: `${assetBase}board.glb`, modelMaterials: `${assetBase}model-materials.json`,
       hero: `${assetBase}top.png`, stackup: `${assetBase}stackup.json`, native: `${assetBase}native/schematic.kicad_sch`,
       nativeProvenance: `${assetBase}native/provenance.json`, nativeBoard: `${assetBase}native/board.kicad_pcb`, schematicNets: `${assetBase}native/schematic-nets.json`, fabrication: `review/${id}/fabrication.zip`,

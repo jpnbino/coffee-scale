@@ -101,7 +101,7 @@ node preview.mjs     # then open http://127.0.0.1:8787
 - The server only listens on your own machine (`127.0.0.1`); nothing is
   published.
 - Don't open `index.html` by double-clicking it: browsers block the 3D model and
-  interactive drawings on `file://` pages.
+  interactive viewers on `file://` pages.
 - After pulling changes to `web/` or `tools/`, run `node release.mjs` again.
   Existing builds keep the portal code they were built with.
 

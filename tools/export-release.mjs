@@ -15,8 +15,6 @@ export function exportRelease({ root, output: o, config, kicad, pcb: p, sch: s, 
   const bomFields = 'Reference,Value,Footprint,Manufacturer,MPN,Datasheet,DNP,EXCLUDE_FROM_BOM';
   run(['sch', 'export', 'bom', '--fields', bomFields, '--labels', bomFields, '--output', `${o}/assembly/bom-native.csv`, s]);
   run(['sch', 'export', 'pdf', '--output', `${o}/site/schematic.pdf`, s]);
-  ensureDir(`${o}/site/schematic`);
-  run(['sch', 'export', 'svg', '--output', `${o}/site/schematic`, s]);
   for (const side of ['top', 'bottom']) {
     const face = side === 'top' ? 'F' : 'B';
     run(['pcb', 'export', 'svg', '--layers', `${face}.Cu,${face}.SilkS,Edge.Cuts`, '--mode-single', '--fit-page-to-board', '--exclude-drawing-sheet', '--output', `${o}/site/pcb-${side}.svg`, p]);
