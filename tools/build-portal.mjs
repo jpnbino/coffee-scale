@@ -43,7 +43,7 @@ export function portalPages(template) {
     return { id, title, summary: lead, content: `<article class="doc-article" id="${id}">${content}</article>`, document: true };
   });
   const cards = list => `<div class="resource-grid">${list.map(page => `<a href="${page.id}.html"><strong>${page.title}</strong><span>${page.summary}</span></a>`).join('')}</div>`;
-  pages.find(page => page.id === 'explore').content = take('inspect').replace(/<object data=/g, '<object data-src=').replace('<model-viewer src=', '<model-viewer data-src=');
+  pages.find(page => page.id === 'explore').content = take('inspect').replace('<model-viewer src=', '<model-viewer data-src=');
   pages.at(-1).content = `<section id="documentation-index">${cards(articles)}</section>`;
   pages.push(...articles);
   const navigation = pages.filter(page => !page.document);
@@ -72,8 +72,7 @@ export function portalPages(template) {
     const tools = navigation.filter(item => guides[item.id]?.[0] === page.id);
     return tools.length ? `<p class="page-guide">Open the tool${tools.length > 1 ? 's' : ''}: ${tools.map(item => `<a href="${item.id}.html">${item.title}</a>`).join(' · ')}</p>` : '';
   };
-  const schematicSvg=template.match(/<object data="([^"]+)"[^>]*aria-label="Full schematic"/)[1];
-  const artifactPaths={'pcb-top.svg':'pcbTop','pcb-bottom.svg':'pcbBottom',[schematicSvg]:'schematicSvg','schematic.pdf':'schematicPdf','board.glb':'model','top.png':'hero','stackup.json':'stackup','native/provenance.json':'nativeProvenance','native/board.kicad_pcb':'nativeBoard','native/schematic-nets.json':'schematicNets','files/fabrication.zip':'fabrication','files/assembly-DRAFT.zip':'assembly','files/source.zip':'source','files/validation.json':'validation','files/mechanical.zip':'mechanical','files/mechanical/README.md':'mechanicalGuide'};
+  const artifactPaths={'pcb-top.svg':'pcbTop','pcb-bottom.svg':'pcbBottom','schematic.pdf':'schematicPdf','board.glb':'model','top.png':'hero','stackup.json':'stackup','native/provenance.json':'nativeProvenance','native/board.kicad_pcb':'nativeBoard','native/schematic-nets.json':'schematicNets','files/fabrication.zip':'fabrication','files/assembly-DRAFT.zip':'assembly','files/source.zip':'source','files/validation.json':'validation','files/mechanical.zip':'mechanical','files/mechanical/README.md':'mechanicalGuide'};
   for (const page of pages) {
     const current = page.document ? 'documentation' : page.id;
     const groups = [...new Set(navigation.map(item => item.group))];

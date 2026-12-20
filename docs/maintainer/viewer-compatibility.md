@@ -7,8 +7,8 @@ Tested on hardware Rev A (hierarchical schematic, six sheets) with KiCad 10.0.8.
 
 | Feature | Result |
 |---|---|
-| Exported PCB SVG | Loaded; top and bottom views available |
-| Exported schematic SVG/PDF | Generated from KiCad; independent of a native browser parser |
+| Exported PCB SVG | Generated per revision; linked from Versions (the Gerber page shows the factory files) |
+| Exported schematic PDF | Generated from KiCad, every sheet; linked from Explore and Release downloads |
 | Part search | Passed: filtering U5 isolates the HX711 |
 | 3D GLB with model-viewer 4.4.0 | Loaded in the browser |
 | Pinned KiCanvas native schematic, original source | Rejects leading-decimal numeric token at index 67130 |

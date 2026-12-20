@@ -127,7 +127,6 @@
       <div class="explore-bar"><div class="tabs" role="tablist" aria-label="Design views">
         <button id="tab-design" role="tab" aria-controls="view-design" aria-selected="true" data-view="design">Schematic + PCB</button>
         <button id="tab-model" role="tab" aria-controls="view-model" aria-selected="false" data-view="model">3D model</button>
-        <button id="tab-drawings" role="tab" aria-controls="view-drawings" aria-selected="false" data-view="drawings">Drawings</button>
       </div><button type="button" data-icon="fullscreen" class="icon-button" data-fullscreen title="Fullscreen"></button></div>
       <div class="design-panel" id="view-design" role="tabpanel" aria-labelledby="tab-design">
         <div id="design-viewer">
@@ -135,7 +134,7 @@
           <div class="dv-toolbar">
             <div class="dv-layouts" role="group" aria-label="Viewer layout"><button type="button" data-dv-layout="both" aria-pressed="true">Both</button><button type="button" data-dv-layout="sch" aria-pressed="false">Schematic</button><button type="button" data-dv-layout="pcb" aria-pressed="false">PCB</button></div>
             <label>Theme <select id="dv-theme"><option value="kicad">KiCad (light schematic)</option><option value="witchhazel">Witch Hazel (dark)</option></select></label>
-            <span class="dv-spacer"></span>
+            <a href="schematic.pdf" class="dv-pdf" title="All schematic sheets as one PDF">Schematic PDF ↗</a><span class="dv-spacer"></span>
             <button type="button" id="dv-nets-toggle" aria-expanded="true" aria-controls="dv-nets">Nets</button><button type="button" id="dv-clear">Clear highlight</button><button type="button" data-icon="fit" id="dv-fit" class="icon-button" title="Fit both views (F)"></button>
           </div>
           <div class="dv-body">
@@ -156,16 +155,8 @@
         <div class="gerber-stage"><model-viewer src="board.glb" camera-orbit="45deg 54.7356deg auto" camera-controls touch-action="pan-y" shadow-intensity="0.6" alt="Interactive three-dimensional PCB assembly" poster="top.png"><p slot="poster">Loading the local 3D model…</p></model-viewer>
           <div class="canvas-tools" role="toolbar" aria-label="3D view tools"><button type="button" data-icon="fit" data-reset-view title="Reset the camera (F)"></button></div><p class="canvas-hint">Drag to rotate · scroll to zoom</p></div>
       </div>
-      <div class="view-panel drawings-panel" id="view-drawings" role="tabpanel" aria-labelledby="tab-drawings" hidden>
-        <div class="drawing-bar"><div class="view-side" role="group" aria-label="Drawing"><button type="button" data-drawing="top" aria-pressed="true">Top copper</button><button type="button" data-drawing="bottom" aria-pressed="false" title="Drawn as seen from the top, like KiCad">Bottom copper</button><button type="button" data-drawing="schematic" aria-pressed="false">Schematic</button></div><a href="schematic.pdf">Schematic PDF ↗</a></div>
-        <div class="gerber-stage">
-          <div class="drawing" data-drawing-view="top"><object data="pcb-top.svg" type="image/svg+xml" aria-label="Top copper and silkscreen"></object></div>
-          <div class="drawing" data-drawing-view="bottom" hidden><object data="pcb-bottom.svg" type="image/svg+xml" aria-label="Bottom copper, top-view coordinate orientation"></object></div>
-          <div class="drawing schematic-panel" data-drawing-view="schematic" hidden><object data="{SCHEMATIC_SVG}" type="image/svg+xml" aria-label="Full schematic"></object></div>
-          <div class="canvas-tools" role="toolbar" aria-label="Drawing tools"><button type="button" data-icon="fit" data-reset-view title="Fit the drawing (F)"></button></div><p class="canvas-hint">Scroll to zoom · drag to pan</p></div>
-      </div>
       <p id="viewer-status" class="muted" aria-live="polite"></p>
-      <details class="provenance"><summary>The viewers read checked copies of the KiCad files · provenance</summary><p class="muted">The interactive viewer reads viewer-only copies: leading decimals are normalized (.254 → 0.254) and the KiCad 10 board gets a numbered net table. Schematic net highlighting is traced from the original files and checked against the board's nets. The KiCad source, SVG and PDF remain authoritative.</p><p><a href="native/provenance.json">Viewer copy provenance</a></p></details>
+      <details class="provenance"><summary>The viewers read checked copies of the KiCad files · provenance</summary><p class="muted">The interactive viewer reads viewer-only copies: leading decimals are normalized (.254 → 0.254) and the KiCad 10 board gets a numbered net table. Schematic net highlighting is traced from the original files and checked against the board's nets. The KiCad source and the schematic PDF remain authoritative.</p><p><a href="native/provenance.json">Viewer copy provenance</a></p></details>
     </section>
     <section id="parts" class="searchable">
       <p class="eyebrow">03 / ASSEMBLY</p><h2>Know every part.</h2>
@@ -192,7 +183,7 @@
     <section id="documentation" class="searchable"><p class="eyebrow">05 / UNDERSTAND</p><h2>The decisions behind the board.</h2>{{DOCUMENTATION}}</section>
     <section id="downloads" class="searchable">
       <h2>Release downloads</h2>
-      <div class="download-grid"><a href="files/fabrication.zip">PCB fabrication <span>Gerbers · plated/non-plated drills ↗</span></a><a href="files/assembly-DRAFT.zip">Assembly draft <span>BOM · placement candidates · drawings ↗</span></a><a href="files/source.zip">KiCad sources <span>Project · libraries · local models ↗</span></a><a href="files/validation.json">Validation summary <span>Checks, source hash and build ID ↗</span></a></div>
+      <div class="download-grid"><a href="files/fabrication.zip">PCB fabrication <span>Gerbers · plated/non-plated drills ↗</span></a><a href="schematic.pdf">Schematic <span>PDF, every sheet ↗</span></a><a href="files/assembly-DRAFT.zip">Assembly draft <span>BOM · placement candidates · drawings ↗</span></a><a href="files/source.zip">KiCad sources <span>Project · libraries · local models ↗</span></a><a href="files/validation.json">Validation summary <span>Checks, source hash and build ID ↗</span></a></div>
       <p>Build <code>{{BUILD_ID}}</code></p><p class="muted">Nothing has been published or ordered by this build. Assembly candidates are explicitly marked as unapproved.</p>
     </section>
     <footer>{{TITLE}} · Open hardware project · <a href="vendor/kicanvas-LICENSE.md">KiCanvas notices</a> · <a href="vendor/material-symbols-LICENSE.txt">Icon font licence</a> · <a href="vendor/model-viewer-LICENSE.txt">3D viewer notices</a></footer>
